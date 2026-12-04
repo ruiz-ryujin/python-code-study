@@ -1,163 +1,242 @@
+/* デザイン方針は DESIGN.md（再デザイン版）。
+   題材＝ターミナルとPython：読む面は冷たい紙色、書く面はターミナル色。
+   シグナルイエローは「判定する」と >>> だけに使う。 */
 :root {
-  /* デザイン方針は DESIGN.md。mikan系統：白基調＋オレンジ、緑は合格専用の意味色 */
-  --bg: #f7f4f3;
-  --card: #ffffff;
-  --ink: #333333;
-  --muted: #666666;
-  --line: #e8e2de;
-  --accent: #ff7f09;
-  --accent-strong: #ff4c0a;
-  --accent-dark: #e26f00;
-  --accent-ink: #ffffff;
-  --navy: #001c46;
-  --warn-bg: #fff4e0;
-  --ok: #2f9e44;
-  --ok-bg: #e6f4ea;
-  --ng-bg: #fdecea;
-  --code-bg: #1e2430;
-  --code-ink: #e8ecf3;
-  --code-border: #141922;
-  --radius: 14px;
+  --paper: #F3F5F6;
+  --blue: #306998;
+  --blue-dark: #26537A;
+  --blue-pale: #EAF1F7;
+  --ink: #22303C;
+  --muted: #5D6D7A;
+  --line: #D8DEE3;
+  --terminal: #0C1E2E;
+  --terminal-inset: #0A1826;
+  --terminal-line: #1D3A4F;
+  --terminal-chip: #16324A;
+  --code-ink: #E8EEF3;
+  --code-muted: #9FB4C4;
+  --yellow: #FFD43B;
+  --ok: #2E9E5B;
+  --ok-bg: #EAF6EF;
+  --ng: #D64545;
+  --ng-bg: #FBEEEE;
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
 body {
   margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
-  background: var(--bg);
+  font-family: "IBM Plex Sans JP", -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  background: var(--paper);
   color: var(--ink);
-  line-height: 1.65;
+  line-height: 1.75;
+  font-size: 15.5px;
 }
+::selection { background: #BFD6EA; }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+/* ---------- ヘッダー ---------- */
 .app-header {
   position: sticky; top: 0; z-index: 20;
   display: flex; justify-content: space-between; align-items: center;
-  background: var(--card); border-bottom: 1px solid var(--line);
+  background: var(--blue);
   padding: 10px 14px;
 }
 .header-title {
   font-size: 1.05rem; font-weight: 700; background: none; border: none;
-  color: var(--ink); cursor: pointer; padding: 4px 2px;
+  color: #fff; cursor: pointer; padding: 4px 2px; letter-spacing: .02em;
 }
-.header-btn { font-size: 1.2rem; background: none; border: none; cursor: pointer; padding: 4px 8px; }
-main { max-width: 760px; margin: 0 auto; padding: 14px 12px 48px; }
+.prompt-glyph {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color: var(--yellow); font-weight: 700; margin-right: 8px;
+}
+.header-btn { font-size: 1.15rem; background: none; border: none; cursor: pointer; padding: 4px 8px; color: #fff; }
+
+main { max-width: 760px; margin: 0 auto; padding: 10px 14px 56px; }
+
+/* ---------- 読み物セクション（カード箱にせず、罫で区切る） ---------- */
 .card {
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 14px 16px; margin: 12px 0;
+  background: transparent; border: none; border-top: 1px solid var(--line);
+  padding: 18px 2px 6px; margin: 14px 0 0;
 }
-.card h2, .card h3 { margin: 4px 0 8px; }
-.card.danger { border-color: #f0c7c4; }
-.section-title { margin: 14px 2px 6px; font-size: 1.25rem; font-weight: 800; }
+.card h2, .card h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 700; }
+.card.danger { border-top: 2px solid var(--ng); }
+.card.danger h3 { color: var(--ng); }
+.section-title {
+  margin: 18px 0 8px; font-size: 1.3rem; font-weight: 700;
+  border-left: 4px solid var(--blue); padding-left: 10px; line-height: 1.4;
+}
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
 .hidden { display: none !important; }
 
+/* 続きから：ターミナル色のパネル（ホームの主役） */
+.resume-card {
+  background: var(--terminal); border-top: none; border-radius: 10px;
+  padding: 16px; margin-top: 16px; color: var(--code-ink);
+}
+.resume-card h2 { color: #fff; }
+.resume-card h2 .prompt-glyph { margin-right: 6px; }
+.resume-card p { color: var(--code-muted); }
+.resume-card .btn.ghost { color: var(--code-muted); }
+
+/* 今日の復習：ブルーの面板 */
+#review-card {
+  background: var(--blue-pale); border-top: none; border-left: 4px solid var(--blue);
+  border-radius: 0 8px 8px 0; padding: 14px 16px;
+}
+
+/* 進捗：等幅の大数字＋角型の細バー */
+#progress-summary {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 1.3rem; font-weight: 700; margin: 2px 0 10px; line-height: 1.5;
+}
+.bar { height: 6px; background: #DCE3E8; overflow: hidden; }
+.bar-fill { height: 100%; background: var(--blue); width: 0%; transition: width .3s; }
+
+/* ---------- ボタン ---------- */
 .btn {
-  display: inline-block; border: 1px solid var(--line); background: var(--card);
-  color: var(--ink); border-radius: 10px; padding: 10px 14px; font-size: .95rem;
-  cursor: pointer; margin: 4px 4px 4px 0; min-height: 44px;
+  display: inline-block; border: 1px solid #B9C6D0; background: transparent;
+  color: var(--ink); border-radius: 6px; padding: 10px 14px; font-size: .95rem;
+  font-family: inherit; cursor: pointer; margin: 4px 4px 4px 0; min-height: 44px;
 }
-.btn.primary {
-  background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 700;
-  box-shadow: 0 3px 0 var(--accent-dark); /* mikan School式のハードシャドウ（主要CTAのみ） */
-}
-.btn.primary:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--accent-dark); }
-.btn.ghost { background: transparent; border-color: transparent; color: var(--navy); padding: 8px 6px; min-height: 40px; }
-.btn.danger-btn { background: #c62828; border-color: #c62828; color: #fff; }
+.btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.btn.primary:active { background: var(--blue-dark); }
+.btn.ghost { background: transparent; border-color: transparent; color: var(--blue); padding: 8px 6px; min-height: 40px; }
+.btn.danger-btn { background: var(--ng); border-color: var(--ng); color: #fff; font-weight: 700; }
 .btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .6; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 8px; }
 .back-btn { margin-left: -6px; }
 
-.bar { height: 12px; background: #efe7e1; border-radius: 999px; overflow: hidden; }
-.bar-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-strong)); width: 0%; transition: width .3s; }
+/* 判定ボタンと、続きからパネルの再開ボタンだけシグナルイエロー（DESIGN.md 原則1） */
+#btn-judge, .resume-card .btn.primary {
+  background: var(--yellow); border-color: var(--yellow); color: var(--ink); font-weight: 700;
+}
+#btn-judge:active, .resume-card .btn.primary:active { background: #F0C52E; }
 
+/* ---------- 一覧（罫線リスト。単元・問題は本当に順序があるので等幅の連番を付ける） ---------- */
+#unit-list { counter-reset: row-num; }
+#problem-list { counter-reset: row-num; }
 .category-card, .unit-row, .problem-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 10px;
-  background: var(--card); border: 1px solid var(--line); border-radius: var(--radius);
-  padding: 14px 16px; margin: 10px 0; cursor: pointer; width: 100%;
-  font-size: 1rem; color: var(--ink); text-align: left;
+  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  background: transparent; border: none; border-bottom: 1px solid var(--line);
+  border-radius: 0; padding: 14px 4px; margin: 0; cursor: pointer; width: 100%;
+  font-size: 1rem; font-family: inherit; color: var(--ink); text-align: left;
 }
+.category-card:hover, .unit-row:hover, .problem-row:hover { background: #EAF0F4; }
+.unit-row::before, .problem-row::before {
+  counter-increment: row-num;
+  content: counter(row-num, decimal-leading-zero);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  color: var(--blue); font-weight: 700; font-size: .95rem; flex: 0 0 auto;
+}
+.unit-row > span:first-of-type, .problem-row > span:first-of-type { flex: 1; }
 .category-card .cat-name { font-weight: 700; font-size: 1.05rem; }
-.category-card .cat-sub, .unit-row .unit-sub { color: var(--muted); font-size: .88rem; }
-.category-card:not(.soon) { border-left: 4px solid var(--accent); }
-.soon { opacity: .55; cursor: default; }
-.soon .count { color: var(--muted); }
-.count { font-weight: 700; color: var(--accent-strong); white-space: nowrap; }
-
-.badge {
-  display: inline-block; font-size: .78rem; padding: 2px 9px; border-radius: 999px;
-  background: var(--warn-bg); border: 1px solid #ffd8a8; color: #9a5a00;
+.category-card .cat-sub, .unit-row .unit-sub, .problem-row .unit-sub { color: var(--muted); font-size: .88rem; }
+.soon { opacity: .5; cursor: default; }
+.soon:hover { background: transparent; }
+.count {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-weight: 700; color: var(--blue); white-space: nowrap;
 }
-.badge-unit { background: #e8eefc; border-color: #c3d2f5; color: var(--navy); }
-.badge.done { background: var(--ok-bg); border-color: #a9d6b5; color: var(--ok); }
+.soon .count { color: var(--muted); }
 
+/* ---------- バッジ ---------- */
+.badge {
+  display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 4px;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  background: var(--blue-pale); color: var(--blue); font-weight: 700;
+}
+.badge-unit { background: transparent; border: 1px solid var(--line); color: var(--muted); font-family: inherit; font-weight: 400; }
+.badge.done { background: var(--ok-bg); color: var(--ok); }
+
+/* ---------- 読み物の中身 ---------- */
 .prompt p { margin: 6px 0; }
-.prompt code, .lesson-body code, .explain code {
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  background: #eef1f5; padding: 1px 5px; border-radius: 5px; font-size: .92em;
+.prompt code, .lesson-body code, .explain code, .hint-box code {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+  background: #E7EDF2; padding: 1px 5px; border-radius: 4px; font-size: .92em;
 }
 pre.code, .output {
-  background: var(--code-bg); color: var(--code-ink); border-radius: 10px;
-  padding: 12px; overflow-x: auto; font-size: .88rem; line-height: 1.55;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  background: var(--terminal); color: var(--code-ink); border-radius: 8px;
+  padding: 12px; overflow-x: auto; font-size: .88rem; line-height: 1.6;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   white-space: pre; margin: 8px 0;
 }
 .io-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 6px; }
+.io-table th { background: var(--blue-pale); font-weight: 700; }
 .io-table th, .io-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
-.io-table pre { margin: 0; font-family: ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+.io-table pre { margin: 0; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
 
-.lesson-body h4 { margin: 16px 0 4px; font-size: 1rem; }
+.lesson-body h4 { margin: 18px 0 4px; font-size: 1rem; }
 .lesson-body p { margin: 6px 0; }
 .fail-box {
-  background: var(--ng-bg); border: 1px solid #f0c7c4; border-radius: 10px; padding: 10px 12px; margin: 10px 0;
+  background: var(--ng-bg); border-left: 4px solid var(--ng); border-radius: 0 8px 8px 0;
+  padding: 10px 12px; margin: 10px 0;
 }
 .ok-box {
-  background: var(--ok-bg); border: 1px solid #a9d6b5; border-radius: 10px; padding: 10px 12px; margin: 10px 0;
+  background: var(--ok-bg); border-left: 4px solid var(--ok); border-radius: 0 8px 8px 0;
+  padding: 10px 12px; margin: 10px 0;
 }
 .hint-box {
-  background: var(--warn-bg); border: 1px solid #ffd8a8; border-radius: 10px; padding: 10px 12px; margin-top: 10px;
+  background: var(--blue-pale); border-left: 4px solid var(--blue); border-radius: 0 8px 8px 0;
+  padding: 10px 12px; margin-top: 10px;
 }
 
-/* コードゾーン（エディタ＋実行入力＋出力）はダークで統一し、視認性を最優先にする（DESIGN.md 判断2） */
+/* ---------- コードゾーン（ターミナル色の1枚。視認性最優先） ---------- */
+.editor-card {
+  background: var(--terminal); border-top: none; border-radius: 10px;
+  padding: 16px; margin-top: 18px; color: var(--code-ink);
+}
+.editor-card h3 { color: #fff; }
+.editor-card .muted { color: var(--code-muted); }
+.editor-card .btn { border-color: var(--terminal-line); color: var(--code-ink); }
+.editor-card .btn.ghost { color: var(--code-muted); border-color: transparent; }
+.editor-card #btn-run { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
 .editor-card textarea#editor {
   width: 100%; min-height: 240px; resize: vertical;
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   font-size: 16px; /* iOSの自動ズーム防止に16px以上 */
-  line-height: 1.55; padding: 12px; border-radius: 10px;
-  border: 1px solid var(--code-border); background: var(--code-bg); color: var(--code-ink);
-  caret-color: var(--accent);
+  line-height: 1.6; padding: 12px; border-radius: 8px;
+  border: 1px solid var(--terminal-line); background: var(--terminal-inset); color: var(--code-ink);
+  caret-color: var(--yellow);
   tab-size: 4;
 }
 textarea.run-input {
-  width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 16px;
-  padding: 8px 10px; border-radius: 10px; margin-top: 4px;
-  border: 1px solid var(--code-border); background: var(--code-bg); color: var(--code-ink);
-  caret-color: var(--accent);
+  width: 100%; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 16px;
+  padding: 8px 10px; border-radius: 8px; margin-top: 4px;
+  border: 1px solid var(--terminal-line); background: var(--terminal-inset); color: var(--code-ink);
+  caret-color: var(--yellow);
 }
 .symbol-bar {
-  display: flex; gap: 6px; overflow-x: auto; padding: 4px 0 8px;
+  display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px;
   -webkit-overflow-scrolling: touch;
 }
 .symbol-bar button {
-  flex: 0 0 auto; min-width: 42px; height: 40px; border-radius: 9px;
-  border: 1px solid #2a3140; background: #2a3140; color: var(--code-ink);
-  font-family: ui-monospace, Menlo, monospace;
+  flex: 0 0 auto; min-width: 42px; height: 40px; border-radius: 6px;
+  border: 1px solid var(--terminal-line); background: var(--terminal-chip); color: var(--code-ink);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-size: .95rem; cursor: pointer;
 }
-.symbol-bar button:active { background: var(--accent-dark); border-color: var(--accent-dark); }
-.run-status { margin-top: 8px; font-size: .9rem; }
-.case-row { border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px; margin: 8px 0; }
-.case-row.pass { background: var(--ok-bg); border-color: #a9d6b5; }
-.case-row.fail { background: var(--ng-bg); border-color: #f0c7c4; }
-.case-row pre { margin: 4px 0; white-space: pre-wrap; word-break: break-all; font-family: ui-monospace, Menlo, monospace; font-size: .88rem; }
-.judge-summary { font-weight: 700; font-size: 1.05rem; margin: 10px 0 4px; }
+.symbol-bar button:active { background: var(--blue); border-color: var(--blue); }
+.run-status { margin-top: 8px; font-size: .9rem; color: var(--code-muted); }
+.editor-card .output { background: var(--terminal-inset); border: 1px solid var(--terminal-line); }
 
+/* 判定結果（コードゾーンの中でも読めるよう淡色の行にする） */
+.case-row { border-radius: 6px; padding: 10px 12px; margin: 8px 0; color: var(--ink); background: #fff; }
+.case-row.pass { background: var(--ok-bg); }
+.case-row.fail { background: var(--ng-bg); }
+.case-row pre { margin: 4px 0; white-space: pre-wrap; word-break: break-all; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
+.judge-summary { font-weight: 700; font-size: 1.05rem; margin: 10px 0 4px; color: #fff; }
+#judge-result .muted { color: var(--code-muted); }
+
+/* ---------- その他 ---------- */
 .count-picker { display: flex; gap: 8px; }
-.count-btn { flex: 1; font-weight: 700; }
+.count-btn { flex: 1; font-weight: 700; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
 .problem-head { display: flex; justify-content: space-between; align-items: center; }
 
 .toast {
   position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
-  background: #263238; color: #fff; padding: 10px 18px; border-radius: 999px;
+  background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px;
   font-size: .92rem; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.25);
   max-width: 92vw; text-align: center;
 }
@@ -165,4 +244,8 @@ input[type="file"] { font-size: .95rem; padding: 8px 0; width: 100%; }
 
 @media (min-width: 640px) {
   .editor-card textarea#editor { min-height: 280px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; }
+  .btn:active { transform: none; }
 }
