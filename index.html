@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Pythonコード勉強アプリ</title>
+<meta name="description" content="スマホでコードを書いて学ぶPython学習アプリ。基礎学習＋AtCoderレベル別・実践問題、全400問を目指してバッチ制作中。">
+<link rel="stylesheet" href="css/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🐍</text></svg>">
+</head>
+<body>
+<header class="app-header">
+  <button id="btn-home" class="header-title" type="button">🐍 Pythonコード勉強</button>
+  <button id="btn-settings" class="header-btn" type="button" aria-label="設定">⚙️</button>
+</header>
+
+<main id="view-root"></main>
+
+<!-- 画面テンプレート -->
+<template id="tpl-home">
+  <section class="card resume-card hidden" id="resume-card">
+    <h2>⏩ 続きから</h2>
+    <p id="resume-text"></p>
+    <button class="btn primary" id="btn-resume" type="button">再開する</button>
+    <button class="btn ghost" id="btn-discard-session" type="button">やめる</button>
+  </section>
+
+  <section class="card hidden" id="review-card">
+    <h2>🔁 今日の復習</h2>
+    <p id="review-text"></p>
+    <button class="btn primary" id="btn-review" type="button">復習をはじめる</button>
+  </section>
+
+  <section class="card">
+    <h2>📊 進捗</h2>
+    <p id="progress-summary"></p>
+    <div class="bar"><div class="bar-fill" id="progress-bar"></div></div>
+  </section>
+
+  <h2 class="section-title">カテゴリ</h2>
+  <div id="category-list"></div>
+</template>
+
+<template id="tpl-category">
+  <button class="btn ghost back-btn" data-nav="home" type="button">← ホーム</button>
+  <h2 class="section-title" id="cat-title"></h2>
+  <p class="muted" id="cat-desc"></p>
+  <div id="unit-list"></div>
+</template>
+
+<template id="tpl-unit">
+  <button class="btn ghost back-btn" id="btn-back-cat" type="button">← 一覧</button>
+  <h2 class="section-title" id="unit-title"></h2>
+  <p class="muted" id="unit-subtitle"></p>
+
+  <section class="card lesson-card">
+    <h3>📖 解説</h3>
+    <div id="lesson-body"></div>
+  </section>
+
+  <section class="card">
+    <h3>✍️ 問題をはじめる</h3>
+    <p class="muted">1回に出す問題数を選んでください（単元の問題から順に出ます）。</p>
+    <div class="count-picker" id="count-picker">
+      <button class="btn count-btn" data-count="5" type="button">5問</button>
+      <button class="btn count-btn" data-count="10" type="button">10問</button>
+      <button class="btn count-btn" data-count="20" type="button">20問</button>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>問題一覧</h3>
+    <div id="problem-list"></div>
+  </section>
+</template>
+
+<template id="tpl-problem">
+  <div class="problem-head">
+    <button class="btn ghost" id="btn-quit" type="button">← 終わる</button>
+    <span id="problem-progress" class="muted"></span>
+  </div>
+  <h2 class="section-title" id="problem-title"></h2>
+  <p><span class="badge" id="problem-stage"></span> <span class="badge badge-unit" id="problem-unit"></span></p>
+  <section class="card">
+    <h3>問題</h3>
+    <div id="problem-prompt" class="prompt"></div>
+    <div id="problem-io"></div>
+  </section>
+
+  <section class="card editor-card">
+    <h3>コード</h3>
+    <div class="symbol-bar" id="symbol-bar"></div>
+    <textarea id="editor" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off"></textarea>
+    <label class="muted small" for="run-input">試し実行の入力（1行に1つの値）</label>
+    <textarea id="run-input" class="run-input" rows="2" spellcheck="false"></textarea>
+    <div class="btn-row">
+      <button class="btn" id="btn-run" type="button">▶ 試しに実行</button>
+      <button class="btn primary" id="btn-judge" type="button">✅ 判定する</button>
+    </div>
+    <div class="btn-row">
+      <button class="btn ghost" id="btn-hint" type="button">💡 ヒント</button>
+      <button class="btn ghost" id="btn-solution" type="button">📝 模範解答を見る</button>
+      <button class="btn ghost" id="btn-reset-code" type="button">↩ 最初のコードに戻す</button>
+    </div>
+    <div id="hint-box" class="hint-box hidden"></div>
+    <div id="run-status" class="run-status muted"></div>
+    <pre id="run-output" class="output hidden"></pre>
+    <div id="judge-result"></div>
+  </section>
+
+  <section class="card hidden" id="explain-card">
+    <h3>🎓 解説</h3>
+    <div id="explain-body"></div>
+    <button class="btn primary" id="btn-next" type="button">次の問題へ →</button>
+  </section>
+</template>
+
+<template id="tpl-settings">
+  <button class="btn ghost back-btn" data-nav="home" type="button">← ホーム</button>
+  <h2 class="section-title">⚙️ 設定・進捗データ</h2>
+  <section class="card">
+    <h3>進捗の書き出し（export）</h3>
+    <p class="muted">進捗はこの端末の中（localStorage）に保存されています。別の端末で続きをやる時は、書き出して移してください。</p>
+    <button class="btn primary" id="btn-export" type="button">📤 JSONを書き出す</button>
+  </section>
+  <section class="card">
+    <h3>進捗の読み込み（import）</h3>
+    <p class="muted">書き出したJSONファイルを選びます。今の進捗は上書きされます。</p>
+    <input type="file" id="import-file" accept="application/json,.json">
+  </section>
+  <section class="card danger">
+    <h3>進捗のリセット</h3>
+    <p class="muted">解いた記録・復習キュー・セッションを全部消します。</p>
+    <button class="btn danger-btn" id="btn-reset-all" type="button">🗑 全部リセット</button>
+  </section>
+  <section class="card">
+    <h3>このアプリについて</h3>
+    <p class="muted">Python学習アプリ。全400問（基礎学習100＋実践 入門/基礎/応用 各100）をバッチ制作で追加中。コードは端末のブラウザ内（Pyodide）で実行され、サーバには送られません。</p>
+  </section>
+</template>
+
+<div id="toast" class="toast hidden"></div>
+
+<script src="js/app.js"></script>
+</body>
+</html>
