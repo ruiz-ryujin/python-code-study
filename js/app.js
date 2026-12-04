@@ -138,7 +138,11 @@ function normalizeOut(s) {
 }
 function translateError(errStr) {
   if (errStr === "__TIMEOUT__") return { label: "タイムアウト", detail: "5秒以内に終わりませんでした。無限ループになっていないか確認してください。" };
-  const m = String(errStr).match(/([A-Za-z_]+Error)\s*:\s*(.*)/);
+  // Pyodideのエラー文字列は "PythonError: Traceback..." で始まるため、
+  // 既知の例外名のうち「最後に現れたもの」を採用する
+  const known = /(SyntaxError|IndentationError|NameError|TypeError|ValueError|IndexError|KeyError|EOFError|ZeroDivisionError|ModuleNotFoundError|RuntimeError|RecursionError)\s*:\s*(.*)/g;
+  const matches = [...String(errStr).matchAll(known)];
+  const m = matches.length ? { 1: matches[matches.length - 1][1], 2: matches[matches.length - 1][2] } : null;
   const labels = {
     SyntaxError: "文法エラー（書き方の間違い）",
     IndentationError: "インデントエラー（字下げの間違い）",

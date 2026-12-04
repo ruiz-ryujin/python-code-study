@@ -1,0 +1,577 @@
+{
+  "version": 1,
+  "categories": [
+    { "id": "basic", "name": "基礎学習", "desc": "CS50PとAtCoder教材をもとにしたオリジナル解説＋問題", "available": true },
+    { "id": "practice-intro", "name": "実践・入門", "desc": "AtCoder 灰（0〜399）相当：ABC A問題の安定を目指す", "available": false },
+    { "id": "practice-basic", "name": "実践・基礎", "desc": "AtCoder 茶〜緑（400〜1199）相当：ABC B安定・C挑戦", "available": false },
+    { "id": "practice-adv", "name": "実践・応用", "desc": "AtCoder 水〜青（1200〜1999）相当：ABC C・D安定、E挑戦", "available": false }
+  ],
+  "units": [
+    {
+      "id": "u1",
+      "category": "basic",
+      "title": "単元1：変数・文字列・数値",
+      "subtitle": "print / input / 変数 / 型変換 / f文字列（CS50P Lecture 0、APG4bPython 1.01〜1.05・1.11）",
+      "lesson": {
+        "intro": "プログラムの仕事は、だいたい「受け取る → 加工する → 出す」の3つです。この単元では、その入口と出口である `print` と `input`、値をしまっておく「変数」、そして文字列と数値の扱い方を身につけます。\nなお、このアプリの問題では `input()` の中に文字を書かない約束にします（書くと、その文字まで出力に混ざって判定がずれるため）。",
+        "sections": [
+          {
+            "h": "print は「出す」、input は「受け取る」",
+            "body": "`print(...)` はカッコの中身を画面に出します。`input()` は、使う人が打ち込んだ文字を受け取ります。「友だちに聞いてきてもらう」イメージです。受け取った文字は、そのままでは消えてしまうので、変数にしまっておきます。",
+            "code": "name = input()\nprint(name)",
+            "fail": "`input()` が返すのは **必ず文字列（str）** です。数字を打ち込んでも「文字としての数字」です。ここを忘れると、この単元の後半で事故ります。"
+          },
+          {
+            "h": "変数は「付箋のついた箱」",
+            "body": "`name = input()` の `=` は「右側のものを、左の名前の箱に入れる」という意味です。数学の「等しい」とは別物です。箱の中身は、あとから別の値に入れ替えることもできます。",
+            "code": "score = 80\nprint(score)\nscore = 95\nprint(score)"
+          },
+          {
+            "h": "文字列と数値、そして型変換",
+            "body": "文字列どうしの `+` は「つなげる」です。だから数字のつもりで書いても、文字列のままだと足し算になりません。",
+            "code": "print(\"3\" + \"4\")   # → 34（つながっただけ）\nprint(3 + 4)       # → 7（足し算）",
+            "fail": "入力された数字は文字列なので、そのまま `+` すると `34` のように連結されてしまいます。直し方は、受け取った直後に `int()` で数値に変換することです。",
+            "ok": "`a = int(input())` のように、**受け取った直後に変換する**のを習慣にしてください。小数なら `float()` です。"
+          },
+          {
+            "h": "f文字列：文の中に値を埋め込む",
+            "body": "文字列の前に `f` を付けると、`{ }` の中に変数を埋め込めます。`+` でつなぐより読みやすく、間違いも減ります。",
+            "code": "name = \"タロウ\"\nprint(f\"こんにちは、{name}さん\")",
+            "fail": "先頭の `f` を忘れると、`{name}` がそのまま文字として出てしまいます。便利な記法ほど「無いと何が困るか」を先に体験しておくのが大事です。"
+          }
+        ],
+        "worked": {
+          "title": "自己紹介プログラム",
+          "code": "name = input()\nage = int(input())\nprint(f\"こんにちは、{name}さん\")\nprint(f\"来年は{age + 1}歳ですね\")",
+          "explain": "1行目で名前（文字列）を受け取り、2行目で年齢を `int()` で変換してから受け取っています。変換しておくからこそ、最後の行で `age + 1` という計算ができます。まずこの完成例を「読んで理解する」ことが、この単元のスタートです。次の問題からは、少しずつ自分で書く部分が増えていきます。"
+        }
+      },
+      "problems": [
+        {
+          "id": "u1-01",
+          "title": "まずは print",
+          "stage": 1,
+          "prompt": "2行のあいさつを表示するプログラムを完成させてください。\n1行目は用意してあります。2行目に `Pythonをがんばります` と表示する1行を追加してください。",
+          "starter": "print(\"こんにちは！\")\n# ↓に「Pythonをがんばります」と表示する1行を書こう\n",
+          "tests": [
+            { "input": "", "output": "こんにちは！\nPythonをがんばります", "public": true }
+          ],
+          "hints": ["表示は print(\"...\") の形です。文字は \" \" で囲みます。"],
+          "solution": "print(\"こんにちは！\")\nprint(\"Pythonをがんばります\")",
+          "explanation": "`print` を2回使うと、2行に分けて表示されます。表示したい文字は `\" \"` で囲んで文字列にします。"
+        },
+        {
+          "id": "u1-02",
+          "title": "変数であいさつ",
+          "stage": 1,
+          "prompt": "名前が1行で入力されます。`こんにちは、○○さん` と表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "name = input()\n# ↓の ??? を直して、名前が入るようにしよう\nprint(\"こんにちは、\" + ??? + \"さん\")\n",
+          "tests": [
+            { "input": "タロウ", "output": "こんにちは、タロウさん", "public": true },
+            { "input": "ハナコ", "output": "こんにちは、ハナコさん", "public": false }
+          ],
+          "hints": ["??? の場所には、名前が入っている変数が入ります。"],
+          "solution": "name = input()\nprint(\"こんにちは、\" + name + \"さん\")",
+          "explanation": "文字列どうしの `+` は連結です。変数 `name` をはさむことで、入力された名前が文の真ん中に入ります。"
+        },
+        {
+          "id": "u1-03",
+          "title": "足し算（型変換）",
+          "stage": 1,
+          "prompt": "整数が2行で入力されます。その合計を表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "a = int(input())\nb = int(input())\n# ↓に a と b の合計を表示しよう\nprint(???)\n",
+          "tests": [
+            { "input": "3\n4", "output": "7", "public": true },
+            { "input": "10\n25", "output": "35", "public": false }
+          ],
+          "hints": ["合計は a と b を + でつなぐ式で書けます。"],
+          "solution": "a = int(input())\nb = int(input())\nprint(a + b)",
+          "explanation": "`int(input())` で数値に変換してあるので、`a + b` は足し算になります。変換しないと `\"3\" + \"4\"` で `34` になってしまう、というのがこの単元一番の落とし穴です。"
+        },
+        {
+          "id": "u1-04",
+          "title": "f文字列で自己紹介",
+          "stage": 2,
+          "prompt": "名前と年齢が、この順で2行で入力されます。f文字列を使って、次のように表示してください。\n`私は○○です。○○歳です。`",
+          "starter": "name = input()\nage = input()\n# f文字列を使って表示しよう\n",
+          "tests": [
+            { "input": "タロウ\n15", "output": "私はタロウです。15歳です。", "public": true },
+            { "input": "ミク\n20", "output": "私はミクです。20歳です。", "public": false }
+          ],
+          "hints": ["f\"...\" の形で書き、変数は { } で囲んで文の中に入れます。"],
+          "solution": "name = input()\nage = input()\nprint(f\"私は{name}です。{age}歳です。\")",
+          "explanation": "f文字列なら `+` でつなぐ必要がなく、文の形そのままに書けます。先頭の `f` を忘れると `{name}` がそのまま出てしまうので注意です。"
+        },
+        {
+          "id": "u1-05",
+          "title": "長方形の面積",
+          "stage": 2,
+          "prompt": "長方形の横の長さと縦の長さが、この順で2行で入力されます。面積を表示してください。",
+          "starter": "w = int(input())\nh = int(input())\n# 面積を計算して表示しよう\n",
+          "tests": [
+            { "input": "3\n4", "output": "12", "public": true },
+            { "input": "5\n5", "output": "25", "public": false },
+            { "input": "12\n8", "output": "96", "public": false }
+          ],
+          "hints": ["面積は 横 × 縦 です。かけ算は * で書きます。"],
+          "solution": "w = int(input())\nh = int(input())\nprint(w * h)",
+          "explanation": "かけ算は `*` です。計算の結果をそのまま `print` の中で出せます。"
+        },
+        {
+          "id": "u1-06",
+          "title": "文字列を加工する",
+          "stage": 2,
+          "prompt": "英単語が1行で入力されます。\n1行目に、全部を大文字にした単語を、2行目に、文字の数を表示してください。",
+          "starter": "word = input()\n# 1行目: 大文字にした単語（word.upper()）\n# 2行目: 文字の数（len(word)）\n",
+          "tests": [
+            { "input": "python", "output": "PYTHON\n6", "public": true },
+            { "input": "Cat", "output": "CAT\n3", "public": false }
+          ],
+          "hints": ["大文字化は word.upper()、文字数は len(word) で取れます。"],
+          "solution": "word = input()\nprint(word.upper())\nprint(len(word))",
+          "explanation": "文字列には便利な操作（メソッド）が付いています。`word.upper()` は大文字にした新しい文字列を返し、`len(word)` は文字数を返します。"
+        },
+        {
+          "id": "u1-07",
+          "title": "3つの数の平均",
+          "stage": 2,
+          "prompt": "整数が3行で入力されます。その平均を表示してください。\n（平均が割り切れる入力だけが与えられます）",
+          "starter": "a = int(input())\nb = int(input())\nc = int(input())\n# 平均を計算して表示しよう\n",
+          "tests": [
+            { "input": "10\n20\n30", "output": "20.0", "public": true },
+            { "input": "5\n5\n5", "output": "5.0", "public": false },
+            { "input": "1\n2\n3", "output": "2.0", "public": false }
+          ],
+          "hints": ["平均は（合計）÷ 3 です。合計を先にカッコで囲みます。"],
+          "solution": "a = int(input())\nb = int(input())\nc = int(input())\nprint((a + b + c) / 3)",
+          "explanation": "`/` の割り算は結果が小数（float）になるので、`20.0` のように表示されます。合計を先に計算させるため、カッコで囲むのがポイントです。"
+        },
+        {
+          "id": "u1-08",
+          "title": "おつり",
+          "stage": 3,
+          "prompt": "商品の価格と、支払った金額が、この順で2行で入力されます。おつりを表示してください。",
+          "starter": "# 価格と支払額を受け取り、おつりを表示しよう\n",
+          "tests": [
+            { "input": "300\n1000", "output": "700", "public": true },
+            { "input": "450\n450", "output": "0", "public": false },
+            { "input": "1280\n2000", "output": "720", "public": false }
+          ],
+          "hints": ["おつり = 支払額 − 価格 です。引き算は - で書きます。", "受け取りは int(input()) を2回使います。"],
+          "solution": "price = int(input())\npaid = int(input())\nprint(paid - price)",
+          "explanation": "受け取る → 計算する → 出す、の基本形です。変数名を意味のあるもの（price、paid）にすると、式の間違いに気づきやすくなります。"
+        },
+        {
+          "id": "u1-09",
+          "title": "分と秒に直す",
+          "stage": 3,
+          "prompt": "秒数が整数で1行で入力されます。`○分○秒` の形に直して表示してください。\n例：125秒 → `2分5秒`",
+          "starter": "# 秒数を受け取り、「○分○秒」の形で表示しよう\n",
+          "tests": [
+            { "input": "125", "output": "2分5秒", "public": true },
+            { "input": "60", "output": "1分0秒", "public": false },
+            { "input": "45", "output": "0分45秒", "public": false }
+          ],
+          "hints": ["分の部分は 60 で割った商（//）、秒の部分は 60 で割った余り（%）です。", "表示は f文字列が便利です。"],
+          "solution": "total = int(input())\nm = total // 60\ns = total % 60\nprint(f\"{m}分{s}秒\")",
+          "explanation": "`//` は割り算の商、`%` は余りです。この2つは「単位の変換」や「グループ分け」で何度も使う、とても大事な演算子です。"
+        },
+        {
+          "id": "u1-10",
+          "title": "税込価格",
+          "stage": 3,
+          "prompt": "税抜き価格（整数）が1行で入力されます。消費税10%を含んだ価格を表示してください。\nただし、小数点以下は切り捨ててください。",
+          "starter": "# 税抜き価格を受け取り、税込価格（小数点以下は切り捨て）を表示しよう\n",
+          "tests": [
+            { "input": "100", "output": "110", "public": true },
+            { "input": "198", "output": "217", "public": false },
+            { "input": "1000", "output": "1100", "public": false }
+          ],
+          "hints": ["税込は 価格 × 1.1 です。", "切り捨ては、計算結果を int() で囲むとできます。"],
+          "solution": "price = int(input())\nprint(int(price * 1.1))",
+          "explanation": "`int()` は小数を整数に変換するとき、小数点以下を切り捨てます。「変換」は型を変えるだけでなく、こうした加工にも使えます。"
+        }
+      ]
+    },
+    {
+      "id": "u2",
+      "category": "basic",
+      "title": "単元2：条件分岐",
+      "subtitle": "if / elif / else / 比較演算子 / and・or（CS50P Lecture 1、APG4bPython 1.06・1.07）",
+      "lesson": {
+        "intro": "プログラムに「判断」をさせるのが条件分岐です。「もし〜なら、こうする。そうでなければ、ああする」を書けるようになると、プログラムらしいことができるようになります。",
+        "sections": [
+          {
+            "h": "if の形と、インデント（字下げ）",
+            "body": "条件が成り立つときだけ実行したい行は、`if 条件:` の次の行に、**4つの空白で字下げ**して書きます。この字下げが「if の中身」の印です。",
+            "code": "age = 20\nif age >= 20:\n    print(\"大人です\")",
+            "fail": "字下げを忘れたり、そろっていなかったりすると `IndentationError` になります。行頭の空白は「見た目」ではなく、プログラムの構造そのものです。"
+          },
+          {
+            "h": "なぜ elif が要るのか（失敗から学ぶ）",
+            "body": "成績判定を `if` だけで書くと、90点の人に「Aです」「Bです」「Cです」の全部が表示されてしまうことがあります。条件は上から順に全部チェックされるからです。",
+            "code": "score = 90\nif score >= 80:\n    print(\"A\")\nif score >= 60:\n    print(\"B\")  # ← 90点なのにこれも出てしまう",
+            "fail": "「どれか1つだけ選ばせたい」ときに `if` を並べるのは事故のもとです。そういうときは `elif`（else if の略）でつなぎ、最後に `else` を置きます。",
+            "ok": "`if → elif → else` の形にすると、上から最初に当てはまった1つだけが実行されます。"
+          },
+          {
+            "h": "比較の書き方",
+            "body": "等しいかどうかは `==` です。`=` 1つだと「代入」になってしまうので注意してください。その他、`>=`（以上）、`<=`（以下）、`!=`（等しくない）が使えます。条件の結果は `True` / `False` という真偽値（bool）になります。",
+            "code": "print(10 == 10)  # True\nprint(10 != 10)  # False\nprint(7 >= 5)    # True"
+          },
+          {
+            "h": "条件を組み合わせる：and / or と、% の活用",
+            "body": "`and` は「両方とも成り立つとき」、`or` は「どちらか一方でも成り立つとき」です。また、`%`（余り）を使うと「割り切れるかどうか」が判定できます。偶数かどうかは `n % 2 == 0` です。",
+            "code": "n = 8\nif n % 2 == 0:\n    print(\"偶数\")\nelse:\n    print(\"奇数\")"
+          }
+        ],
+        "worked": {
+          "title": "成績判定プログラム",
+          "code": "score = int(input())\nif score >= 80:\n    print(\"A\")\nelif score >= 60:\n    print(\"B\")\nelse:\n    print(\"C\")",
+          "explain": "上から順に条件を見て、最初に当てはまったところだけを実行します。90点なら最初の `if` で A と決まり、下は見ません。60点ちょうどの場合は `>=`（以上）なので B になります。境界（ちょうどの値）をどう扱うかは、問題文をよく読んで決めるのが大事です。"
+        }
+      },
+      "problems": [
+        {
+          "id": "u2-01",
+          "title": "大人かどうか",
+          "stage": 1,
+          "prompt": "年齢が整数で1行で入力されます。20歳以上なら `大人です`、そうでなければ `子どもです` と表示してください。\nコードの空欄を埋めて完成させてください。",
+          "starter": "age = int(input())\nif age >= 20:\n    print(\"大人です\")\nelse:\n    # ここに「子どもです」と表示する1行を書こう\n",
+          "tests": [
+            { "input": "20", "output": "大人です", "public": true },
+            { "input": "15", "output": "子どもです", "public": false },
+            { "input": "19", "output": "子どもです", "public": false }
+          ],
+          "hints": ["else の中身も、if の中身と同じように字下げして print を書きます。"],
+          "solution": "age = int(input())\nif age >= 20:\n    print(\"大人です\")\nelse:\n    print(\"子どもです\")",
+          "explanation": "`else` は「上の条件が成り立たなかったとき全部」を受け止めます。20ちょうどは `>=`（以上）に含まれるので「大人です」になります。"
+        },
+        {
+          "id": "u2-02",
+          "title": "偶数か奇数か",
+          "stage": 1,
+          "prompt": "整数が1行で入力されます。偶数なら `偶数`、奇数なら `奇数` と表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "n = int(input())\nif ??? :\n    print(\"偶数\")\nelse:\n    print(\"奇数\")\n",
+          "tests": [
+            { "input": "4", "output": "偶数", "public": true },
+            { "input": "7", "output": "奇数", "public": false },
+            { "input": "0", "output": "偶数", "public": false },
+            { "input": "101", "output": "奇数", "public": false }
+          ],
+          "hints": ["2で割った余りが0なら偶数です。余りは % で取れます。"],
+          "solution": "n = int(input())\nif n % 2 == 0:\n    print(\"偶数\")\nelse:\n    print(\"奇数\")",
+          "explanation": "「割り切れるかどうか」は `%`（余り）で判定するのが定番です。0も偶数に含まれる点も確認しておきましょう。"
+        },
+        {
+          "id": "u2-03",
+          "title": "パスワードチェック",
+          "stage": 1,
+          "prompt": "パスワードが1行で入力されます。正しいパスワード `python` と一致すれば `ログイン成功`、違えば `パスワードが違います` と表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "pw = input()\nif pw ??? \"python\":\n    print(\"ログイン成功\")\nelse:\n    print(\"パスワードが違います\")\n",
+          "tests": [
+            { "input": "python", "output": "ログイン成功", "public": true },
+            { "input": "java", "output": "パスワードが違います", "public": false }
+          ],
+          "hints": ["「等しいかどうか」を調べる記号は = ではなく…？"],
+          "solution": "pw = input()\nif pw == \"python\":\n    print(\"ログイン成功\")\nelse:\n    print(\"パスワードが違います\")",
+          "explanation": "比較は `==`、代入は `=` です。ここを取り違えるのは初学者の最頻出ミスです。文字列の比較も `==` でできます。"
+        },
+        {
+          "id": "u2-04",
+          "title": "成績判定",
+          "stage": 2,
+          "prompt": "テストの点数（0〜100の整数）が1行で入力されます。\n80点以上なら `A`、60点以上なら `B`、それ以外は `C` と表示してください。",
+          "starter": "score = int(input())\n# if → elif → else の形で書こう\n",
+          "tests": [
+            { "input": "85", "output": "A", "public": true },
+            { "input": "60", "output": "B", "public": false },
+            { "input": "59", "output": "C", "public": false },
+            { "input": "100", "output": "A", "public": false }
+          ],
+          "hints": ["上から順に「80以上」「60以上」を調べ、最後に else を置きます。"],
+          "solution": "score = int(input())\nif score >= 80:\n    print(\"A\")\nelif score >= 60:\n    print(\"B\")\nelse:\n    print(\"C\")",
+          "explanation": "解説の完成例と同じ形です。`if` を並べると全部表示されてしまう事故を、`elif` で防いでいます。60点ちょうどが B になる「境界」も確認しましょう。"
+        },
+        {
+          "id": "u2-05",
+          "title": "大きい方を表示",
+          "stage": 2,
+          "prompt": "整数が2行で入力されます。大きい方の数を表示してください。\nただし、2つが等しい場合は `同じ` と表示してください。",
+          "starter": "a = int(input())\nb = int(input())\n# 大きい方（または「同じ」）を表示しよう\n",
+          "tests": [
+            { "input": "7\n3", "output": "7", "public": true },
+            { "input": "2\n9", "output": "9", "public": false },
+            { "input": "5\n5", "output": "同じ", "public": false }
+          ],
+          "hints": ["a > b のとき、a < b のとき、それ以外（等しいとき）の3つに分けます。"],
+          "solution": "a = int(input())\nb = int(input())\nif a > b:\n    print(a)\nelif a < b:\n    print(b)\nelse:\n    print(\"同じ\")",
+          "explanation": "「等しい場合」を別に処理するのがポイントです。場合分けを漏らすと、等しいとき何も表示されない、といった事故になります。"
+        },
+        {
+          "id": "u2-06",
+          "title": "1000円以上で1割引",
+          "stage": 2,
+          "prompt": "商品の価格（整数）が1行で入力されます。1000円以上なら1割引した価格を、そうでなければそのままの価格を表示してください。\n（割引後の価格の小数点以下は切り捨ててください）",
+          "starter": "price = int(input())\n# 1000円以上かどうかで分岐しよう\n",
+          "tests": [
+            { "input": "2000", "output": "1800", "public": true },
+            { "input": "500", "output": "500", "public": false },
+            { "input": "1000", "output": "900", "public": false }
+          ],
+          "hints": ["1割引は 価格 × 0.9 です。切り捨てには int() を使います。"],
+          "solution": "price = int(input())\nif price >= 1000:\n    print(int(price * 0.9))\nelse:\n    print(price)",
+          "explanation": "単元1の税込計算と分岐の組み合わせです。「1000円ちょうどは対象か」が境界のポイントで、問題文の「以上」を `>=` に翻訳します。"
+        },
+        {
+          "id": "u2-07",
+          "title": "2教科とも60点以上で合格",
+          "stage": 2,
+          "prompt": "2教科の点数が、この順で2行で入力されます。両方とも60点以上なら `合格`、そうでなければ `不合格` と表示してください。",
+          "starter": "a = int(input())\nb = int(input())\n# 「両方とも」を表す条件を書こう\n",
+          "tests": [
+            { "input": "70\n80", "output": "合格", "public": true },
+            { "input": "90\n40", "output": "不合格", "public": false },
+            { "input": "60\n60", "output": "合格", "public": false }
+          ],
+          "hints": ["「両方とも成り立つ」は and でつなぎます。"],
+          "solution": "a = int(input())\nb = int(input())\nif a >= 60 and b >= 60:\n    print(\"合格\")\nelse:\n    print(\"不合格\")",
+          "explanation": "`and` は両方の条件が `True` のときだけ全体が `True` になります。片方でも60点未満なら不合格です。"
+        },
+        {
+          "id": "u2-08",
+          "title": "信号の色",
+          "stage": 3,
+          "prompt": "信号の色（`赤`、`青`、`黄` のいずれか、またはそれ以外）が1行で入力されます。\n`赤` なら `止まれ`、`青` なら `進め`、`黄` なら `注意`、それ以外なら `不明` と表示してください。",
+          "starter": "# 色を受け取り、4つの場合に分けて表示しよう\n",
+          "tests": [
+            { "input": "赤", "output": "止まれ", "public": true },
+            { "input": "青", "output": "進め", "public": false },
+            { "input": "黄", "output": "注意", "public": false },
+            { "input": "緑", "output": "不明", "public": false }
+          ],
+          "hints": ["文字列の比較は == です。4つの場合は if → elif → elif → else の形になります。"],
+          "solution": "color = input()\nif color == \"赤\":\n    print(\"止まれ\")\nelif color == \"青\":\n    print(\"進め\")\nelif color == \"黄\":\n    print(\"注意\")\nelse:\n    print(\"不明\")",
+          "explanation": "分岐は数値だけでなく文字列でも使えます。最後の `else` が「想定外の入力」を受け止める役割を果たしています。"
+        },
+        {
+          "id": "u2-09",
+          "title": "3つの数の最大値",
+          "stage": 3,
+          "prompt": "整数が3行で入力されます。その中で一番大きい数を表示してください。",
+          "starter": "# 3つの数を受け取り、一番大きい数を表示しよう\n",
+          "tests": [
+            { "input": "3\n9\n5", "output": "9", "public": true },
+            { "input": "10\n2\n8", "output": "10", "public": false },
+            { "input": "4\n4\n4", "output": "4", "public": false },
+            { "input": "1\n2\n30", "output": "30", "public": false }
+          ],
+          "hints": ["まず最大値を最初の数だと仮定して、残りと1つずつ比べて大きい方に更新していく方法があります。", "組み込みの max() を使う方法もあります。"],
+          "solution": "a = int(input())\nb = int(input())\nc = int(input())\nprint(max(a, b, c))",
+          "explanation": "模範解答は `max()` を使っていますが、「最大値を仮置きして比べて更新する」書き方でも正解です。正解は1つではありません。比べる処理は、後の単元（リスト＋for）で本格的に使います。"
+        },
+        {
+          "id": "u2-10",
+          "title": "入場料",
+          "stage": 3,
+          "prompt": "年齢が整数で1行で入力されます。入場料を次のルールで表示してください。\n・6歳未満：0\n・6歳以上18歳未満：500\n・18歳以上：1000",
+          "starter": "# 年齢を受け取り、ルール通りの入場料を表示しよう\n",
+          "tests": [
+            { "input": "5", "output": "0", "public": true },
+            { "input": "12", "output": "500", "public": false },
+            { "input": "18", "output": "1000", "public": false },
+            { "input": "6", "output": "500", "public": false }
+          ],
+          "hints": ["範囲の指定は age < 6 のように書けます。「18歳未満」は age < 18 です。"],
+          "solution": "age = int(input())\nif age < 6:\n    print(0)\nelif age < 18:\n    print(500)\nelse:\n    print(1000)",
+          "explanation": "「○歳未満」は `<` で表します。6歳ちょうどは500円、18歳ちょうどは1000円になる、境界の確認が大事な問題です。"
+        }
+      ]
+    },
+    {
+      "id": "u3",
+      "category": "basic",
+      "title": "単元3：for ループ",
+      "subtitle": "for / range / リストの走査 / 累積（CS50P Lecture 2 前半、APG4bPython 1.09・2.01）",
+      "lesson": {
+        "intro": "同じ処理を何度も繰り返すための仕組みがループです。まずこの単元では `for` を扱います。「決まった回数だけ繰り返す」「集まりの中身を1つずつ見る」のは、たいてい `for` の出番です。",
+        "sections": [
+          {
+            "h": "for と range の基本形",
+            "body": "`range(5)` は 0, 1, 2, 3, 4 という「5個の数」を順に渡してくれます。`for i in range(5):` と書くと、中身が5回実行され、`i` が毎回変わります。",
+            "code": "for i in range(5):\n    print(i)   # 0, 1, 2, 3, 4 が順に出る",
+            "fail": "`range(5)` は **5までではなく、5個（0から4）** です。「1から5まで」が欲しいときは `range(1, 6)` と書きます。終わりの数は含まれない、というのが最頻出のつまずきです。"
+          },
+          {
+            "h": "リストを1つずつ見る",
+            "body": "`for` は、数の列だけでなくリストにも使えます。リストの中身を先頭から1つずつ取り出して処理できます。",
+            "code": "scores = [70, 85, 90]\nfor s in scores:\n    print(s)"
+          },
+          {
+            "h": "累積：合計を育てるパターン",
+            "body": "合計を求めるときは、「合計を入れる変数を0で用意して、ループの中で少しずつ足していく」のが定番の型です。1つの題材を少しずつ育てる、この「育てる書き方」がループの基本になります。",
+            "code": "total = 0\nfor i in range(1, 11):\n    total = total + i\nprint(total)   # 55",
+            "fail": "`total = 0` の初期化をループの中に書いてしまうと、毎回0に戻ってしまい、最後の1回分しか残りません。初期化はループの **前** です。"
+          },
+          {
+            "h": "文字列も1文字ずつ見られる",
+            "body": "文字列も「文字の集まり」として `for` で回せます。リストと同じ書き方で大丈夫です。",
+            "code": "for ch in \"abc\":\n    print(ch)   # a, b, c が1行ずつ出る"
+          }
+        ],
+        "worked": {
+          "title": "1から10までの合計",
+          "code": "total = 0\nfor i in range(1, 11):\n    total = total + i\nprint(total)",
+          "explain": "`range(1, 11)` は1から10まで（11は含まない）です。`total` は 0 → 1 → 3 → 6 → … と育っていき、最後に55になります。「答えを入れる変数を先に用意し、ループで更新し、ループの後に使う」という流れは、数え上げ（カウント）や最大値など、たくさんの処理の原型になります。"
+        }
+      },
+      "problems": [
+        {
+          "id": "u3-01",
+          "title": "5回表示する",
+          "stage": 1,
+          "prompt": "`Python` という文字を5回、1行ずつ表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "for i in range(???):\n    print(\"Python\")\n",
+          "tests": [
+            { "input": "", "output": "Python\nPython\nPython\nPython\nPython", "public": true }
+          ],
+          "hints": ["range( ) の中には「何回繰り返すか」の数を書きます。"],
+          "solution": "for i in range(5):\n    print(\"Python\")",
+          "explanation": "`range(5)` で5回繰り返します。変数 `i` を使わない繰り返しでも、`for` の形は同じです。"
+        },
+        {
+          "id": "u3-02",
+          "title": "1から n まで表示",
+          "stage": 1,
+          "prompt": "整数 n が1行で入力されます。1から n までの数を、1行に1つずつ表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "n = int(input())\nfor i in range(1, ???):\n    print(i)\n",
+          "tests": [
+            { "input": "3", "output": "1\n2\n3", "public": true },
+            { "input": "5", "output": "1\n2\n3\n4\n5", "public": false },
+            { "input": "1", "output": "1", "public": false }
+          ],
+          "hints": ["range の終わりの数は含まれません。n まで出したいなら、終わりには何を書けばいいでしょう。"],
+          "solution": "n = int(input())\nfor i in range(1, n + 1):\n    print(i)",
+          "explanation": "`range(1, n + 1)` が「1からnまで」の定番の書き方です。「終わりは含まれない」というルールの典型的な使い方です。"
+        },
+        {
+          "id": "u3-03",
+          "title": "リストの中身を表示",
+          "stage": 1,
+          "prompt": "用意されたリスト `[10, 20, 30]` の中身を、1行に1つずつ表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "nums = [10, 20, 30]\nfor x in ???:\n    print(x)\n",
+          "tests": [
+            { "input": "", "output": "10\n20\n30", "public": true }
+          ],
+          "hints": ["for の in の後ろには、回したい「集まり」そのものを書きます。"],
+          "solution": "nums = [10, 20, 30]\nfor x in nums:\n    print(x)",
+          "explanation": "リストを `for` で回すと、中身が先頭から1つずつ変数に入ります。range を使わずに書けるのがポイントです。"
+        },
+        {
+          "id": "u3-04",
+          "title": "1から n までの合計",
+          "stage": 2,
+          "prompt": "整数 n が1行で入力されます。1から n までの合計を表示してください。",
+          "starter": "n = int(input())\ntotal = 0\n# ループで total に足していこう\n",
+          "tests": [
+            { "input": "10", "output": "55", "public": true },
+            { "input": "100", "output": "5050", "public": false },
+            { "input": "1", "output": "1", "public": false }
+          ],
+          "hints": ["完成例と同じ型です。total = total + i をループの中で実行します。", "ループの範囲は range(1, n + 1) です。"],
+          "solution": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    total = total + i\nprint(total)",
+          "explanation": "「初期化 → ループで更新 → 後で使う」の累積パターンです。初期化をループの前に書くことを忘れずに。"
+        },
+        {
+          "id": "u3-05",
+          "title": "偶数だけの合計",
+          "stage": 2,
+          "prompt": "整数 n が1行で入力されます。1から n までのうち、偶数だけの合計を表示してください。",
+          "starter": "n = int(input())\ntotal = 0\n# 偶数のときだけ足そう\n",
+          "tests": [
+            { "input": "10", "output": "30", "public": true },
+            { "input": "100", "output": "2550", "public": false },
+            { "input": "5", "output": "6", "public": false }
+          ],
+          "hints": ["ループの中で if を使い、i % 2 == 0 のときだけ足します。"],
+          "solution": "n = int(input())\ntotal = 0\nfor i in range(1, n + 1):\n    if i % 2 == 0:\n        total = total + i\nprint(total)",
+          "explanation": "for と if の組み合わせは超定番です。「条件に合うものだけ処理する」という形は、実践問題でも何度も出てきます。"
+        },
+        {
+          "id": "u3-06",
+          "title": "1文字ずつ表示",
+          "stage": 2,
+          "prompt": "英単語が1行で入力されます。その単語を1文字ずつ、1行に1文字ずつ表示してください。",
+          "starter": "word = input()\n# word を for で回そう\n",
+          "tests": [
+            { "input": "abc", "output": "a\nb\nc", "public": true },
+            { "input": "Python", "output": "P\ny\nt\nh\no\nn", "public": false }
+          ],
+          "hints": ["文字列もリストと同じように for で回せます。"],
+          "solution": "word = input()\nfor ch in word:\n    print(ch)",
+          "explanation": "文字列は「文字の集まり」として扱えます。この発想は、後の「文字を数える」「特定の文字を探す」処理につながります。"
+        },
+        {
+          "id": "u3-07",
+          "title": "九九の1段",
+          "stage": 2,
+          "prompt": "整数 n が1行で入力されます。n の段の九九を、次の形で9行表示してください。\n`n x 1 = 答え` から `n x 9 = 答え` までです（x の前後には半角スペースが1つずつ入ります）。",
+          "starter": "n = int(input())\n# i を 1 から 9 まで変えながら表示しよう\n",
+          "tests": [
+            { "input": "3", "output": "3 x 1 = 3\n3 x 2 = 6\n3 x 3 = 9\n3 x 4 = 12\n3 x 5 = 15\n3 x 6 = 18\n3 x 7 = 21\n3 x 8 = 24\n3 x 9 = 27", "public": true },
+            { "input": "7", "output": "7 x 1 = 7\n7 x 2 = 14\n7 x 3 = 21\n7 x 4 = 28\n7 x 5 = 35\n7 x 6 = 42\n7 x 7 = 49\n7 x 8 = 56\n7 x 9 = 63", "public": false }
+          ],
+          "hints": ["表示は f文字列で f\"{n} x {i} = {n * i}\" と書けます。"],
+          "solution": "n = int(input())\nfor i in range(1, 10):\n    print(f\"{n} x {i} = {n * i}\")",
+          "explanation": "f文字列の中では `{n * i}` のように計算も書けます。ループ変数を使って「式の形は同じ、値だけ変わる」表示を作るのがポイントです。"
+        },
+        {
+          "id": "u3-08",
+          "title": "3の倍数は何個ある？",
+          "stage": 3,
+          "prompt": "整数 n が1行で入力されます。1から n までのうち、3の倍数が何個あるかを表示してください。",
+          "starter": "# 個数を数える変数を用意して、ループで数えよう\n",
+          "tests": [
+            { "input": "30", "output": "10", "public": true },
+            { "input": "10", "output": "3", "public": false },
+            { "input": "2", "output": "0", "public": false }
+          ],
+          "hints": ["数え上げも累積パターンです。合計の代わりに「個数」を1ずつ増やします。", "3の倍数の判定は i % 3 == 0 です。"],
+          "solution": "n = int(input())\ncount = 0\nfor i in range(1, n + 1):\n    if i % 3 == 0:\n        count = count + 1\nprint(count)",
+          "explanation": "「数える」も「合計」と同じ育てるパターンです。増やし方が `+ i` か `+ 1` かの違いだけ、という見方ができると応用が効きます。"
+        },
+        {
+          "id": "u3-09",
+          "title": "星の三角形",
+          "stage": 3,
+          "prompt": "整数 n が1行で入力されます。次のように、i 行目に `*` が i 個並んだ三角形を表示してください。\n（n = 5 の場合）\n```\n*\n**\n***\n****\n*****\n```",
+          "starter": "# 行ごとに * の個数が増えていくようにしよう\n",
+          "tests": [
+            { "input": "5", "output": "*\n**\n***\n****\n*****", "public": true },
+            { "input": "3", "output": "*\n**\n***", "public": false },
+            { "input": "1", "output": "*", "public": false }
+          ],
+          "hints": ["文字列は * 回数 で繰り返せます。例えば \"*\" * 3 は *** です。", "i 行目には \"*\" * i を表示します。"],
+          "solution": "n = int(input())\nfor i in range(1, n + 1):\n    print(\"*\" * i)",
+          "explanation": "文字列のかけ算 `\"*\" * i` を使うとシンプルに書けます。内側にもう1つループを入れる二重ループでも書けますが、まずはこの形を覚えましょう。二重ループは単元10で扱います。"
+        },
+        {
+          "id": "u3-10",
+          "title": "一番大きい数",
+          "stage": 3,
+          "prompt": "最初に整数 n が入力され、続いて n 個の整数が1行ずつ入力されます。その中で一番大きい数を表示してください。",
+          "starter": "# n を受け取り、n 回ループして一番大きい数を探そう\n",
+          "tests": [
+            { "input": "3\n10\n45\n23", "output": "45", "public": true },
+            { "input": "5\n7\n7\n3\n9\n1", "output": "9", "public": false },
+            { "input": "1\n42", "output": "42", "public": false },
+            { "input": "4\n-5\n-2\n-9\n-1", "output": "-1", "public": false }
+          ],
+          "hints": ["「最大値を入れる変数」を用意し、新しい数と比べて大きい方に更新します。", "最初の1個目を最大値の初期値にすると、マイナスの数だけでも正しく動きます。"],
+          "solution": "n = int(input())\nbest = int(input())\nfor i in range(n - 1):\n    x = int(input())\n    if x > best:\n        best = x\nprint(best)",
+          "explanation": "最大値の初期値を「0」にすると、マイナスの数だけの入力で間違えます。最初の入力を初期値にするのが安全な書き方です。「仮の答えを持って、比べて更新する」パターンは単元2の最大値問題の発展形です。"
+        }
+      ]
+    }
+  ]
+}
