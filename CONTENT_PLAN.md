@@ -77,7 +77,19 @@
 4. 区切りごとに git commit する
 5. 使用量65%キャップ厳守。超えそうなら途中成果を保存して止める
 
+## おまけバッチ（400問とは別枠・2026-12-04追加）
+
+本人の追加指示で、アプリの最後に「おまけ」として Claude Code の勉強コンテンツを入れる。教材調査と推奨カリキュラム、おまけ単元構成案（全10単元）は `~/workspace/programming-app/research/BONUS_CLAUDE_CODE.md` にまとめた。
+
+| バッチ | 内容 | 状態 |
+|---|---|---|
+| おまけバッチ | おまけカテゴリ（Claude Code学習）全10単元：解説＋確認問題。出典は Claude Academy「Claude Code 101」「Claude Code in Action」、DeepLearning.AI「Agent Skills with Anthropic」「Claude Code: A Highly Agentic Coding Assistant」、公式ドキュメント（code.claude.com） | 未着手（調査のみ完了） |
+
+- 優先順位は本編より後（基礎バッチ2〜5 → 実践 → おまけ、が基本線）
+- おまけは問題形式を「コードを書く」に限定しない（手順理解が目的なので選択式・穴埋めも可）。実装時に再判断する
+- 解説の書き方は本編と同じく `~/workspace/programming-app/research/EXPLANATION_GUIDE.md` に従う
+
 ## 見通し
 
-- 残りバッチ数: 基礎4バッチ＋実践30バッチ＝34バッチ
-- 優先順位: 基礎バッチ2〜5（本人のロードマップ直結）→ 実践・入門 → 実践・基礎 → 実践・応用
+- 残りバッチ数: 基礎4バッチ＋実践30バッチ＝34バッチ（＋おまけ1バッチ、別枠）
+- 優先順位: 基礎バッチ2〜5（本人のロードマップ直結）→ 実践・入門 → 実践・基礎 → 実践・応用 → おまけ
