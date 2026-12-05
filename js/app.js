@@ -143,14 +143,29 @@ function setBar(fillEl, ratio) {
   }));
 }
 let celebrateCallback = null;
-function celebrateThen(title, detail, onClose) {
+/* セッションで解けた問題（ご褒美ポイントの算出専用。メモリ内のみで、進捗データには保存しない） */
+let sessionEarned = new Set();
+function celebrateThen(title, detail, onClose, points) {
   const overlay = document.getElementById("celebrate");
   if (!overlay) { onClose(); return; }
-  if (reducedMotion()) { toast(`${title}：${detail}`); onClose(); return; }
+  const pts = points && points.earned > 0 ? points.earned * 10 : 0;
+  if (reducedMotion()) { toast(`${title}：${detail}${pts ? `（+${pts} pt）` : ""}`); onClose(); return; }
   const total = totalProblemCount();
   const solved = Object.keys(progress.solved).filter(pid => problemExists(pid)).length;
+  const mascotEl = document.getElementById("celebrate-mascot");
+  if (mascotEl && window.mascotSvg) mascotEl.innerHTML = `<span class="mascot-jump" style="display:inline-block">${mascotSvg("celebrate", 104)}</span>`;
   document.getElementById("celebrate-title").textContent = title;
   document.getElementById("celebrate-detail").textContent = detail;
+  const pointsBox = document.getElementById("celebrate-points");
+  if (pointsBox) {
+    if (pts > 0) {
+      pointsBox.classList.remove("hidden");
+      document.getElementById("celebrate-points-note").textContent = `今回のセッションで ${points.earned} 問クリア`;
+      countUp(document.getElementById("celebrate-points-num"), pts, 800);
+    } else {
+      pointsBox.classList.add("hidden");
+    }
+  }
   document.getElementById("celebrate-count").textContent = `解いた問題: ${solved} / ${total} 問`;
   const fill = document.getElementById("celebrate-bar-fill");
   fill.style.transform = "scaleX(0)";
@@ -282,20 +297,51 @@ function showHome() {
     note.textContent = "まずは下の「基礎学習」の単元1から。解いた問題はここに記録されます。";
     note.classList.remove("hidden");
   }
+  // プロンの声かけ（ホームの相手。状態で顔とセリフが変わる）
+  const stripFace = document.getElementById("mascot-strip-face");
+  const stripText = document.getElementById("mascot-strip-text");
+  if (stripFace && stripText && window.mascotSvg) {
+    const solvedAll = Object.keys(progress.solved).filter(pid => problemExists(pid)).length;
+    const dueCount = dueReviews().filter(pid => problemExists(pid)).length;
+    let state = "normal", line;
+    if (s && s.index < s.queue.length) {
+      const label = s.type === "review" ? "復習" : (getUnitMeta(s.unitId)?.title || "");
+      state = "happy";
+      line = `おかえり！${label} の途中だね。上の「続きから」で再開できるよ。`;
+    } else if (dueCount > 0) {
+      state = "think";
+      line = `復習が ${dueCount} 問たまってるよ。忘れる前に片づけちゃおう。`;
+    } else if (solvedAll === 0) {
+      line = "やあ、ぼくプロン。ターミナルに住んでる相棒だよ。まずは単元1から書いてみよう。";
+    } else {
+      const lines = [
+        `これまで ${solvedAll} 問クリア。その調子でいこう。`,
+        "今日も1問、書いてみよう。小さく進めば大丈夫。",
+        `のこり ${totalProblemCount() - solvedAll} 問。ゴールは見えてるよ。`,
+      ];
+      state = "happy";
+      line = lines[Math.floor(Date.now() / 86400000) % lines.length];
+    }
+    stripFace.innerHTML = mascotSvg(state, 72);
+    stripText.textContent = line;
+  }
   // カテゴリ
   const list = document.getElementById("category-list");
   for (const cat of DATA.categories) {
     const units = DATA.units.filter(u => u.category === cat.id);
     const catIds = units.flatMap(u => u.problemIds);
     const catSolved = catIds.filter(pid => progress.solved[pid]).length;
+    const cc = (window.CAT_COLORS && CAT_COLORS[cat.id]) || { main: "#306998", deep: "#26537A" };
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "category-card" + (cat.available && units.length ? "" : " soon");
     btn.innerHTML = `<span class="tile" data-cat="${esc(cat.id)}"><i data-lucide="${CAT_ICONS[cat.id] || "book-open"}"></i></span>` +
-      `<span class="row-main"><span class="cat-name">${esc(cat.name)}</span><br><span class="cat-sub">${esc(cat.desc)}</span></span>` +
-      `<span class="count">${cat.available && units.length ? `${catSolved}/${catIds.length}問` : "準備中"}</span>`;
+      `<span class="row-main"><span class="cat-name">${esc(cat.name)}</span><br><span class="cat-sub">${esc(cat.desc)}</span>` +
+      `<span class="cat-bar"><span class="cat-bar-fill" style="background:${cc.main}"></span></span></span>` +
+      `<span class="count" style="color:${cc.deep}">${cat.available && units.length ? `${catSolved}/${catIds.length}問` : "準備中"}</span>`;
     if (cat.available && units.length) btn.onclick = () => showCategory(cat.id);
     list.appendChild(btn);
+    setBar(btn.querySelector(".cat-bar-fill"), catIds.length ? catSolved / catIds.length : 0);
   }
   applyIcons(list);
 }
@@ -304,8 +350,13 @@ function showHome() {
 function showCategory(catId) {
   const cat = DATA.categories.find(c => c.id === catId);
   useTemplate("tpl-category");
-  document.getElementById("cat-title").textContent = cat.name;
+  const cc = (window.CAT_COLORS && CAT_COLORS[catId]) || { main: "#306998", deep: "#26537A", tileBg: "#EAF1F7", tileFg: "#306998", badgeBg: "#306998", badgeFg: "#fff" };
+  const titleEl = document.getElementById("cat-title");
+  titleEl.textContent = cat.name;
+  titleEl.style.borderColor = cc.main;
   document.getElementById("cat-desc").textContent = cat.desc;
+  const spot = document.getElementById("cat-spot");
+  if (spot && window.spotSvg) spot.innerHTML = spotSvg(catId);
   document.querySelector("[data-nav='home']").onclick = showHome;
   const list = document.getElementById("unit-list");
   DATA.units.filter(u => u.category === catId).forEach((u, i) => {
@@ -313,9 +364,9 @@ function showCategory(catId) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "unit-row";
-    btn.innerHTML = `<span class="tile"><i data-lucide="${UNIT_ICONS[u.id] || "book-open"}"></i><span class="tile-num">${String(i + 1).padStart(2, "0")}</span></span>` +
+    btn.innerHTML = `<span class="tile" style="background:${cc.tileBg};color:${cc.tileFg};box-shadow:none"><i data-lucide="${UNIT_ICONS[u.id] || "book-open"}"></i><span class="tile-num" style="background:${cc.badgeBg};color:${cc.badgeFg}">${String(i + 1).padStart(2, "0")}</span></span>` +
       `<span class="row-main"><strong>${esc(u.title)}</strong><br><span class="unit-sub">${esc(u.subtitle)}</span></span>` +
-      `<span class="count${solved === u.problemIds.length ? " done" : ""}">${solved}/${u.problemIds.length}問</span>`;
+      `<span class="count${solved === u.problemIds.length ? " done" : ""}" style="color:${cc.deep}">${solved}/${u.problemIds.length}問</span>`;
     btn.onclick = () => showUnit(u.id);
     list.appendChild(btn);
   });
@@ -328,15 +379,24 @@ async function showUnit(unitId) {
   currentUnitId = unitId;
   useTemplate("tpl-unit");
   document.getElementById("btn-back-cat").onclick = () => showCategory(u.category);
-  document.getElementById("unit-title").textContent = u.title;
+  const unitTitle = document.getElementById("unit-title");
+  unitTitle.textContent = u.title;
+  const ucc = (window.CAT_COLORS && CAT_COLORS[u.category]) || null;
+  if (ucc) unitTitle.style.borderColor = ucc.main;
   document.getElementById("unit-subtitle").textContent = u.subtitle;
+  const unitSpot = document.getElementById("unit-spot");
+  if (unitSpot && window.spotSvg) unitSpot.innerHTML = spotSvg(u.category);
   const body = document.getElementById("lesson-body");
   let html = fmt(u.lesson.intro);
   for (const sec of u.lesson.sections) {
     html += `<h4>${esc(sec.h)}</h4>` + fmt(sec.body);
     if (sec.code) html += `<pre class="code">${esc(sec.code)}</pre>`;
-    if (sec.fail) html += `<div class="fail-box"><strong>⚠ よくある失敗</strong><br>${fmt(sec.fail)}</div>`;
-    if (sec.ok) html += `<div class="ok-box">${fmt(sec.ok)}</div>`;
+    if (sec.fail) html += window.mascotSvg
+      ? `<div class="speech"><div class="speech-face">${mascotSvg("encourage", 52)}</div><div class="speech-bubble"><p class="speech-name">プロン｜よくある失敗</p>${fmt(sec.fail)}</div></div>`
+      : `<div class="fail-box"><strong>⚠ よくある失敗</strong><br>${fmt(sec.fail)}</div>`;
+    if (sec.ok) html += window.mascotSvg
+      ? `<div class="speech"><div class="speech-face">${mascotSvg("happy", 52)}</div><div class="speech-bubble"><p class="speech-name">プロン</p>${fmt(sec.ok)}</div></div>`
+      : `<div class="ok-box">${fmt(sec.ok)}</div>`;
   }
   if (u.lesson.worked) {
     html += `<h4>🎯 完成例（worked example）：${esc(u.lesson.worked.title)}</h4>`;
@@ -365,6 +425,7 @@ async function showUnit(unitId) {
 
 /* ---------- セッション ---------- */
 function startSession(session) {
+  sessionEarned = new Set();
   progress.session = session;
   saveProgress();
   showProblem();
@@ -404,7 +465,10 @@ async function showProblem() {
   document.getElementById("problem-progress").textContent = `${s.index + 1} / ${s.queue.length} 問目`;
   setBar(document.getElementById("session-bar-fill"), s.queue.length ? s.index / s.queue.length : 0);
   document.getElementById("problem-title").textContent = problem.title;
-  document.getElementById("problem-stage").textContent = STAGE_LABEL[problem.stage];
+  const stageBadge = document.getElementById("problem-stage");
+  stageBadge.textContent = STAGE_LABEL[problem.stage];
+  const pcc = (window.CAT_COLORS && CAT_COLORS[unit.category]) || null;
+  if (pcc) { stageBadge.style.background = pcc.pale; stageBadge.style.color = pcc.deep; }
   document.getElementById("problem-unit").textContent = unit.title;
   document.getElementById("problem-prompt").innerHTML = fmt(problem.prompt);
 
@@ -435,12 +499,18 @@ async function showProblem() {
     if (!problem.hints || !problem.hints.length) { toast("この問題にヒントはありません"); return; }
     hintLevel = Math.min(hintLevel + 1, problem.hints.length);
     box.classList.remove("hidden");
-    box.innerHTML = problem.hints.slice(0, hintLevel).map((h, i) => `<p><span class="hint-ic">${window.iconSvg ? iconSvg("lightbulb", 15) : "💡"}</span> ヒント${i + 1}：${esc(h)}</p>`).join("") +
+    const hintsHtml = problem.hints.slice(0, hintLevel).map((h, i) => `<p><span class="hint-ic">${window.iconSvg ? iconSvg("lightbulb", 15) : "💡"}</span> ヒント${i + 1}：${esc(h)}</p>`).join("") +
       (hintLevel < problem.hints.length ? `<p class="muted">もう一度押すと次のヒントが出ます。</p>` : "");
+    if (window.mascotSvg) {
+      box.classList.add("speech", "speech-dark");
+      box.innerHTML = `<div class="speech-face">${mascotSvg("think", 52)}</div><div class="speech-bubble"><p class="speech-name">プロンのヒント</p>${hintsHtml}</div>`;
+    } else {
+      box.innerHTML = hintsHtml;
+    }
   };
   document.getElementById("btn-solution").onclick = () => {
     const box = document.getElementById("hint-box");
-    box.classList.remove("hidden");
+    box.classList.remove("hidden", "speech", "speech-dark");
     box.innerHTML = `<p><strong>模範解答</strong>（まず自分で試してから見てください）</p><pre class="code">${esc(problem.solution)}</pre>`;
   };
   document.getElementById("btn-reset-code").onclick = () => {
@@ -495,18 +565,19 @@ async function showProblem() {
       if (unitCompletePending) {
         const u = getUnit(unitCompletePending);
         unitCompletePending = null;
-        celebrateThen("単元コンプリート", `${u.title} の全${u.problems.length}問を解きました。`, goNext);
+        celebrateThen("単元コンプリート", `${u.title} の全${u.problems.length}問を解きました。`, goNext, { earned: sessionEarned.size });
       } else {
         celebrateThen(
           wasReview ? "復習コンプリート" : "セットコンプリート",
           wasReview ? "今日の復習をすべて終えました。" : "このセットの問題をすべて終えました。",
-          goNext
+          goNext,
+          { earned: sessionEarned.size }
         );
       }
     } else if (unitCompletePending) {
       const u = getUnit(unitCompletePending);
       unitCompletePending = null;
-      celebrateThen("単元コンプリート", `${u.title} の全${u.problems.length}問を解きました。`, () => showProblem());
+      celebrateThen("単元コンプリート", `${u.title} の全${u.problems.length}問を解きました。`, () => showProblem(), { earned: sessionEarned.size });
     } else {
       showProblem();
     }
@@ -538,7 +609,24 @@ async function judge(code, problem) {
 let unitCompletePending = null;
 function renderJudge(result, problem) {
   const box = document.getElementById("judge-result");
-  let html = `<p class="judge-summary">${result.allPass ? '<span class="judge-mark">🎉</span> 全ケース合格！' : "❌ まだ通りません"}</p>`;
+  let html = "";
+  if (result.allPass) {
+    let chip = "";
+    if (!sessionEarned.has(problem.id)) {
+      sessionEarned.add(problem.id);
+      chip = `<span class="points-chip">+10 pt</span>`;
+    }
+    const line = window.puronLine ? puronLine(window.PURON_PASS, problem.id) : "やったね、その調子！";
+    html += window.mascotSvg
+      ? `<div class="judge-band"><div class="speech-face mascot-pop">${mascotSvg("happy", 60)}</div><div class="judge-band-main"><p class="judge-summary"><span class="judge-mark">🎉</span> 全ケース合格！</p><p class="judge-band-speech">プロン「${line}」</p>${chip}</div></div>`
+      : `<p class="judge-summary"><span class="judge-mark">🎉</span> 全ケース合格！</p>`;
+  } else {
+    const line = window.puronLine ? puronLine(window.PURON_FAIL, problem.id + todayStr()) : "惜しい！あと少しだよ。";
+    html += `<p class="judge-summary">❌ まだ通りません</p>` +
+      (window.mascotSvg
+        ? `<div class="speech speech-dark judge-speech"><div class="speech-face">${mascotSvg("encourage", 52)}</div><div class="speech-bubble"><p class="speech-name">プロン</p><p>${line}</p></div></div>`
+        : "");
+  }
   result.cases.forEach((c) => {
     const label = c.test.public ? `ケース${c.idx + 1}` : `ケース${c.idx + 1}（非公開）`;
     if (c.pass) {

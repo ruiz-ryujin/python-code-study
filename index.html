@@ -28,6 +28,14 @@
 
 <!-- 画面テンプレート -->
 <template id="tpl-home">
+  <section class="mascot-strip" id="mascot-strip">
+    <div class="speech-face" id="mascot-strip-face"></div>
+    <div class="speech-bubble">
+      <p class="speech-name">プロン</p>
+      <p id="mascot-strip-text"></p>
+    </div>
+  </section>
+
   <section class="card resume-card hidden" id="resume-card">
     <h2><span class="prompt-glyph">&gt;&gt;&gt;</span>続きから</h2>
     <p id="resume-text"></p>
@@ -54,15 +62,25 @@
 
 <template id="tpl-category">
   <button class="btn ghost back-btn" data-nav="home" type="button">← ホーム</button>
-  <h2 class="section-title" id="cat-title"></h2>
-  <p class="muted" id="cat-desc"></p>
+  <div class="cat-head">
+    <div class="cat-head-text">
+      <h2 class="section-title" id="cat-title"></h2>
+      <p class="muted" id="cat-desc"></p>
+    </div>
+    <div class="cat-spot" id="cat-spot" aria-hidden="true"></div>
+  </div>
   <div id="unit-list"></div>
 </template>
 
 <template id="tpl-unit">
   <button class="btn ghost back-btn" id="btn-back-cat" type="button">← 一覧</button>
-  <h2 class="section-title" id="unit-title"></h2>
-  <p class="muted" id="unit-subtitle"></p>
+  <div class="cat-head">
+    <div class="cat-head-text">
+      <h2 class="section-title" id="unit-title"></h2>
+      <p class="muted" id="unit-subtitle"></p>
+    </div>
+    <div class="cat-spot unit-spot" id="unit-spot" aria-hidden="true"></div>
+  </div>
 
   <section class="card lesson-card">
     <h3>解説</h3>
@@ -154,19 +172,25 @@
 
 <div id="celebrate" class="celebrate hidden" role="dialog" aria-modal="true" aria-labelledby="celebrate-title">
   <div class="celebrate-panel">
-    <p class="celebrate-line celebrate-title"><span class="prompt-glyph">&gt;&gt;&gt;</span><span id="celebrate-title"></span></p>
-    <p class="celebrate-line d1 celebrate-detail" id="celebrate-detail"></p>
-    <div class="celebrate-line d2">
+    <div class="celebrate-mascot celebrate-line" id="celebrate-mascot"></div>
+    <p class="celebrate-band celebrate-line d1"><span class="prompt-glyph">&gt;&gt;&gt;</span><span id="celebrate-title"></span></p>
+    <p class="celebrate-line d2 celebrate-detail" id="celebrate-detail"></p>
+    <div class="celebrate-line d3 celebrate-points" id="celebrate-points">
+      <span class="points-plus">+</span><span class="points-num" id="celebrate-points-num">0</span><span class="points-unit"> pt</span>
+      <span class="points-note" id="celebrate-points-note"></span>
+    </div>
+    <div class="celebrate-line d4">
       <div class="bar"><div class="bar-fill" id="celebrate-bar-fill"></div></div>
       <p class="celebrate-count" id="celebrate-count"></p>
     </div>
-    <button class="btn celebrate-btn celebrate-line d3" id="btn-celebrate-close" type="button">つづける</button>
+    <button class="btn celebrate-btn celebrate-line d5" id="btn-celebrate-close" type="button">つづける</button>
   </div>
 </div>
 
 <div id="toast" class="toast hidden"></div>
 
 <script src="js/icons.js"></script>
+<script src="js/mascot.js"></script>
 <script src="js/app.js"></script>
 </body>
 </html>

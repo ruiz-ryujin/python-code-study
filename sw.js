@@ -4,7 +4,7 @@
    - フォントは stale-while-revalidate。Pyodide（cdn.jsdelivr.net の pyodide 配下）は
      ブラウザのHTTPキャッシュに任せて素通しする
    バージョンを上げる時は CACHE の名前を変えること。 */
-const CACHE = "pcs-v1-stage1";
+const CACHE = "pcs-v2-stage2";
 const RUNTIME = "pcs-runtime-v1";
 const CORE = [
   "./",
@@ -12,6 +12,7 @@ const CORE = [
   "css/style.css",
   "js/app.js",
   "js/icons.js",
+  "js/mascot.js",
   "js/worker.js",
   "data/index.json",
   "manifest.webmanifest",

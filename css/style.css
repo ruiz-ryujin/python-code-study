@@ -22,19 +22,32 @@
   --yellow: #FFD43B;
   --yellow-dark: #F0C52E;
   --ok: #2E9E5B;
+  --ok-deep: #227A44;
   --ok-bg: #EAF6EF;
   --ng: #D64545;
   --ng-bg: #FBEEEE;
+  /* カテゴリ色 3階調（v6。main=地とグリフ／pale=淡色地／deep=文字。js/mascot.js の CAT_COLORS と一致させる） */
+  --cat-basic: #306998;   --cat-basic-pale: #EAF1F7;   --cat-basic-deep: #26537A;
+  --cat-intro: #3E7C4F;   --cat-intro-pale: #EAF4ED;   --cat-intro-deep: #2F6240;
+  --cat-pbasic: #B07D10;  --cat-pbasic-pale: #F8F1DC;  --cat-pbasic-deep: #7A5A08;
+  --cat-adv: #5B4B9E;     --cat-adv-pale: #EFEBF9;     --cat-adv-deep: #463A7D;
+  --cat-bonus: #0C1E2E;   --cat-bonus-pale: #E6EDF3;   --cat-bonus-deep: #0C1E2E;
+  /* カードの影（v6。一覧カード専用。読み物のセクションには付けない） */
+  --shadow-card: 0 1px 2px rgba(34, 48, 60, .05), 0 4px 14px rgba(34, 48, 60, .05);
+  --shadow-card-press: 0 0 1px rgba(34, 48, 60, .06), 0 1px 4px rgba(34, 48, 60, .06);
   /* モーション・トークン（MOTION_DESIGN.md） */
   --dur-1: 100ms;
   --dur-2: 150ms;
   --dur-3: 250ms;
   --dur-4: 400ms;
   --dur-5: 600ms;
+  --dur-6: 800ms;
   --ease-out: cubic-bezier(0, 0, 0, 1);
   --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --ease-in: cubic-bezier(0.3, 0, 1, 1);
   --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
+  /* スプリング（v6追加：キャラの反応とご褒美チップだけに使う。MOTION_DESIGN の「バウンス禁止」の例外として、受け手がキャラと報酬に限る） */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -203,19 +216,22 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 16px 64px; }
   #btn-judge:hover, .resume-card .btn.primary:hover { background: var(--yellow-dark); }
 }
 
-/* ---------- 一覧（罫線リスト。単元・問題は本当に順序があるので等幅の連番を付ける） ---------- */
+/* ---------- 一覧（v6でカード化：白地＋角丸＋柔らかい影。読み物のセクションは従来通り罫で区切る。
+   判断の経緯は mock-v6/README.md 判断3。単元・問題は本当に順序があるので等幅の連番を付ける） ---------- */
 #unit-list { counter-reset: row-num; }
 #problem-list { counter-reset: row-num; }
 .category-card, .unit-row, .problem-row {
-  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
-  background: transparent; border: none; border-bottom: 1px solid var(--line);
-  border-radius: 0; padding: 16px 4px; margin: 0; cursor: pointer; width: 100%;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 14px;
+  background: #fff; border: 1px solid var(--line);
+  border-radius: 14px; padding: 16px; margin: 0 0 12px; cursor: pointer; width: 100%;
   font-size: 1rem; font-family: inherit; color: var(--ink); text-align: left;
-  transition: background-color var(--dur-2) var(--ease-standard), transform var(--dur-1) var(--ease-standard);
+  box-shadow: var(--shadow-card);
+  transition: background-color var(--dur-2) var(--ease-standard), transform var(--dur-1) var(--ease-standard),
+    box-shadow var(--dur-1) var(--ease-standard);
 }
-.category-card:active, .unit-row:active, .problem-row:active { transform: translateY(1px); }
+.category-card:active, .unit-row:active, .problem-row:active { transform: translateY(1px); box-shadow: var(--shadow-card-press); }
 @media (hover: hover) {
-  .category-card:hover, .unit-row:hover, .problem-row:hover { background: var(--hover-paper); }
+  .category-card:hover, .unit-row:hover, .problem-row:hover { background: #FBFCFD; }
 }
 .problem-row::before {
   counter-increment: row-num;
@@ -236,11 +252,11 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 16px 64px; }
   position: relative; margin-top: 1px;
 }
 .tile .ic svg { width: 22px; height: 22px; }
-.tile[data-cat="basic"] { background: var(--blue); box-shadow: none; color: #fff; }
-.tile[data-cat="practice-intro"] { background: #3E7C4F; box-shadow: none; color: #fff; }
-.tile[data-cat="practice-basic"] { background: #8A6D1F; box-shadow: none; color: #fff; }
-.tile[data-cat="practice-adv"] { background: #5B4B9E; box-shadow: none; color: #fff; }
-.tile[data-cat="bonus"] { background: var(--terminal); color: var(--code-ink); }
+.tile[data-cat="basic"] { background: var(--cat-basic); box-shadow: none; color: #fff; }
+.tile[data-cat="practice-intro"] { background: var(--cat-intro); box-shadow: none; color: #fff; }
+.tile[data-cat="practice-basic"] { background: var(--cat-pbasic); box-shadow: none; color: #fff; }
+.tile[data-cat="practice-adv"] { background: var(--cat-adv); box-shadow: none; color: #fff; }
+.tile[data-cat="bonus"] { background: var(--terminal); color: var(--yellow); }
 .tile-num {
   position: absolute; right: -6px; top: -6px;
   background: var(--blue); color: #fff;
@@ -261,9 +277,9 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 16px 64px; }
   color: var(--muted); font-size: .88rem; line-height: 1.6; display: inline-block; margin-top: 2px;
 }
 .soon { opacity: .5; cursor: default; }
-.soon:active { transform: none; }
+.soon:active { transform: none; box-shadow: var(--shadow-card); }
 @media (hover: hover) {
-  .soon:hover { background: transparent; }
+  .soon:hover { background: #fff; }
 }
 .count {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -437,9 +453,11 @@ textarea.run-input:focus {
   to { opacity: 1; transform: translateY(0); }
 }
 .celebrate-line { margin: 0 0 8px; opacity: 0; animation: line-in var(--dur-3) var(--ease-out) forwards; }
-.celebrate-line.d1 { animation-delay: 80ms; }
-.celebrate-line.d2 { animation-delay: 220ms; }
-.celebrate-line.d3 { animation-delay: 360ms; }
+.celebrate-line.d1 { animation-delay: 60ms; }
+.celebrate-line.d2 { animation-delay: 160ms; }
+.celebrate-line.d3 { animation-delay: 300ms; }
+.celebrate-line.d4 { animation-delay: 420ms; }
+.celebrate-line.d5 { animation-delay: 520ms; }
 @keyframes line-in {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
@@ -513,6 +531,122 @@ input[type="file"] { font-size: .95rem; padding: 8px 0; width: 100%; }
   .editor-card textarea#editor { min-height: 280px; }
   main { padding-left: 24px; padding-right: 24px; }
 }
+/* ---------- v6：マスコット「プロン」／吹き出し／ご褒美（WHATS_MISSING 候補1〜5） ---------- */
+/* プロン本体：通常時の口（カーソル）だけが点滅する。体の動きは状態の瞬間だけ */
+.mascot { display: block; }
+.mascot-cursor { animation: cursor-blink 1.2s steps(1) infinite; }
+.mascot-pop { animation: mascot-pop var(--dur-3) var(--ease-spring) both; }
+@keyframes mascot-pop {
+  0% { transform: scale(.5); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.mascot-jump { animation: mascot-jump 700ms var(--ease-spring) 2; }
+@keyframes mascot-jump {
+  0%, 100% { transform: translateY(0); }
+  35% { transform: translateY(-10px); }
+  65% { transform: translateY(0) scale(1.04, .96); }
+}
+.mascot .spark { transform-box: fill-box; transform-origin: center; animation: spark-pop var(--dur-4) var(--ease-spring) both; }
+.mascot .spark:nth-of-type(2) { animation-delay: 90ms; }
+@keyframes spark-pop {
+  0% { transform: scale(0) rotate(-30deg); opacity: 0; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+
+/* 吹き出し（相手がいる感覚の核。読み物側＝白、コードゾーン側＝speech-dark） */
+.speech { display: flex; gap: 10px; align-items: flex-start; margin: 12px 0; }
+.speech-face { flex: 0 0 auto; line-height: 0; }
+.speech-bubble {
+  position: relative; flex: 1; min-width: 0;
+  background: #fff; border: 1px solid var(--line); border-radius: 14px;
+  padding: 10px 14px; box-shadow: var(--shadow-card);
+}
+.speech-bubble::before {
+  content: ""; position: absolute; left: -6px; top: 22px; width: 10px; height: 10px;
+  background: inherit; border-left: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  transform: rotate(45deg);
+}
+.speech-name { font-size: .78rem; font-weight: 700; color: var(--blue); margin: 0 0 2px; }
+.speech-bubble p { margin: 4px 0; }
+.speech-dark .speech-bubble { background: var(--terminal-chip); border-color: var(--terminal-line); color: var(--code-ink); box-shadow: none; }
+.speech-dark .speech-bubble::before { border-color: var(--terminal-line); }
+.speech-dark .speech-name { color: var(--yellow); }
+.speech-dark .hint-ic { color: var(--yellow); }
+
+/* ホームのマスコット帯（ヒーロー的スポット：プロンの声かけ） */
+.mascot-strip {
+  display: flex; gap: 12px; align-items: center;
+  background: #fff; border: 1px solid var(--line); border-radius: 16px;
+  box-shadow: var(--shadow-card); padding: 14px 16px; margin-top: 16px;
+}
+.mascot-strip .speech-bubble { background: var(--blue-pale); border-color: transparent; box-shadow: none; }
+.mascot-strip .speech-bubble::before { border: none; }
+.mascot-strip .speech-bubble p { margin: 2px 0; }
+
+/* カテゴリ／単元の見出し（スポットイラストを右に置く） */
+.cat-head { display: flex; gap: 12px; align-items: flex-start; }
+.cat-head-text { flex: 1; min-width: 0; }
+.cat-head-text .section-title { margin-top: 8px; }
+.cat-spot { flex: 0 0 auto; line-height: 0; padding-top: 10px; }
+.cat-spot svg { width: 110px; height: auto; display: block; }
+.unit-spot svg { width: 84px; }
+@media (max-width: 480px) {
+  .cat-spot svg { width: 92px; }
+  .unit-spot svg { width: 72px; }
+}
+
+/* カテゴリカード内の小さな進捗バー（カテゴリ色で伸びる） */
+.cat-bar { display: block; height: 4px; background: #E3E9EE; border-radius: 2px; margin-top: 8px; overflow: hidden; }
+.cat-bar-fill {
+  display: block; height: 100%; width: 100%;
+  transform-origin: left center; transform: scaleX(0);
+  transition: transform var(--dur-4) var(--ease-standard);
+}
+
+/* ヒント欄が吹き出しになった時の素の箱スタイル解除 */
+.hint-box.speech { background: transparent; border-left: none; padding: 0; margin-top: 12px; }
+
+/* 判定バンド（合格の瞬間の主役。緑の帯＋プロンの反応＋ポイントチップ） */
+.judge-band {
+  display: flex; gap: 12px; align-items: center;
+  background: var(--ok-deep); border-radius: 10px; padding: 12px 14px; margin: 12px 0 4px;
+  animation: fade-up var(--dur-3) var(--ease-out);
+}
+.judge-band-main { flex: 1; min-width: 0; }
+.judge-band .judge-summary { margin: 0; animation: none; }
+.judge-band-speech { margin: 2px 0 0; font-size: .92rem; color: #EAF6EF; }
+.judge-speech { margin-bottom: 4px; }
+.points-chip {
+  display: inline-block; background: var(--yellow); color: var(--ink);
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-weight: 700;
+  border-radius: 999px; padding: 2px 12px; margin-top: 6px; font-size: .92rem;
+  animation: chip-pop 450ms var(--ease-spring) 150ms both;
+}
+@keyframes chip-pop {
+  0% { transform: scale(.4); opacity: 0; }
+  60% { transform: scale(1.12); opacity: 1; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+/* セレブレーション v6（プロン＋緑の帯＋ポイントのカウントアップ） */
+.celebrate-mascot { text-align: center; line-height: 0; margin-bottom: 4px; }
+.celebrate-mascot .mascot { display: inline-block; }
+.celebrate-band {
+  background: var(--ok-deep); color: #fff; font-weight: 700; font-size: 1.15rem;
+  text-align: center; border-radius: 8px; padding: 8px 12px;
+}
+.celebrate-band .prompt-glyph { margin-right: 6px; }
+.celebrate-points { text-align: center; margin: 4px 0 0; }
+.celebrate-points .points-plus, .celebrate-points .points-num {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 2rem; font-weight: 700; color: var(--yellow); font-variant-numeric: tabular-nums;
+}
+.celebrate-points .points-unit {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 1rem; font-weight: 700; color: var(--yellow); margin-left: 4px;
+}
+.celebrate-points .points-note { display: block; font-size: .88rem; color: var(--code-muted); margin-top: 2px; }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
     transition: none !important;
