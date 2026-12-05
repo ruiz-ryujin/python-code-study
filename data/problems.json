@@ -10678,6 +10678,364 @@
           "explanation": "考え方：pb8-07 の応用です。Counter で数え、(単語, 回数) の組を「-回数、単語」の基準で並べ替えて、先頭の最大3つを表示します。種類が3つ未満なら、あるだけ表示します。\n\nコードを1行ずつ読む：\n1行目：Counter を取り込みます。\n2行目：文を空白で区切って単語のリストにします。\n3行目：単語を数えます。\n4行目：組を基準通りに並べ替えます。kv が (単語, 回数) なので、kv[1] が回数、kv[0] が単語です。\n5〜6行目：先頭3つまでを「単語 回数」で表示します。\n\nthe cat sat on the mat the cat では、the が3回、cat が2回、1回は sat、on、mat の3つが同点で、辞書順で一番小さい mat が3位です。\n\nつまずきやすいところ：同点の扱いです。most_common(3) では同点の順番が「最初に現れた順」になってしまい、この問題の指定（辞書順）と合いません。基準を組にして sorted するのが確実です。また、ranked[:3] のスライスは、要素が3つ未満でもエラーになりません。\n\n確かめ方：単語が1種類だけなら、出力は1行です。"
         }
       ]
+    },
+    {
+      "category": "practice-basic",
+      "id": "pb9",
+      "title": "実践・基礎テーマ9：全探索の工夫",
+      "subtitle": "組み合わせ・順列・bit全探索と、枝刈りで無駄を切る（AtCoder 茶〜緑 400〜1199相当・ABC B安定・C挑戦）",
+      "lesson": {
+        "intro": "全探索（全部の場合を試す方法）は、一番確実な解法です。ただし、場合の数が爆発すると終わらなくなります。このテーマでは、「全探索できる形に持ち込む工夫」と「無駄な探索を途中で切る工夫（枝刈り）」を学びます。\n\n新しい用語を定義します。「組み合わせ」は、順番を区別しない選び方（{1, 2} と {2, 1} は同じ）です。「順列」は、順番を区別する並べ方（(1, 2) と (2, 1) は別）です。「bit 全探索」は、部分集合（要素の選び方）を 0 と 1 の並び（ビット）で表して全部試す方法です。「枝刈り（えだがり）」は、答えにならないと分かった時点で、その先の探索を打ち切る工夫です。\n\n場合の数の目安を覚えましょう。部分集合は 2 の n 乗通りで、n = 20 なら約 100 万通り（可能）、n = 30 では約 10 億通り（無理）です。順列は n の階乗通りで、n = 8 なら 40320 通り（可能）、n = 11 では約 4000 万通り（際どい）です。「まず場合の数を見積もる」のが全探索の第一歩です。",
+        "worked": {
+          "title": "bit 全探索で部分集合を全部出す",
+          "code": "a = [1, 2, 3]\nn = 3\nfor bit in range(2 ** n):\n    subset = []\n    for i in range(n):\n        if bit >> i & 1:\n            subset.append(a[i])\n    print(subset)",
+          "explain": "完成例を追います。[1, 2, 3] の部分集合（選び方）は 2 の 3 乗 = 8 通りです。各選び方を、3 ビットの数 bit に対応させます。「i ビット目が 1 なら a[i] を選ぶ」という約束です。\n\n・bit = 0（2進数で 000）：何も選ばない []。\n・bit = 1（001）：a[0] だけ選ぶ [1]。\n・bit = 2（010）：[2]。\n・bit = 3（011）：[1, 2]。\n・bit = 4（100）：[3]。\n・bit = 5（101）：[1, 3]。\n・bit = 6（110）：[2, 3]。\n・bit = 7（111）：[1, 2, 3]。\n\n`bit >> i & 1` は「bit の i ビット目を取り出す」書き方です。>> はビットを右にずらす演算で、& 1 で一番下のビットだけを見ます。\n\nこの対応のおかげで、「選び方を全部試す」が「0 から 2 の n 乗 - 1 までの数を全部試す」という単純なループになります。"
+        },
+        "sections": [
+          {
+            "h": "itertools：組み合わせと順列を道具で出す",
+            "body": "Python の itertools には、組み合わせや順列を全部出す道具があります。combinations（組み合わせ）と permutations（順列）です。自分で再帰を書くより、間違いが少なくて速いです。\n\n下のコードを1行ずつ読みます。\n1行目 `from itertools import combinations, permutations`：取り込みます。\n2行目 `a = [1, 2, 3]`：データです。\n3行目 `for pair in combinations(a, 2):`：2つの組み合わせを順に出します。(1, 2)、(1, 3)、(2, 3) です。\n4行目 `print(pair)`：組を表示します。\n5行目 `for p in permutations(a):`：全部の並べ方を順に出します。(1, 2, 3)、(1, 3, 2)、(2, 1, 3)、…の6通りです。\n6行目 `print(p)`：並べ方を表示します。\n\n組み合わせの数は n 個から r 個で nCr 通り、順列は n の階乗通りまで増えます。使う前に、場合の数の見積もりを忘れずに。",
+            "code": "from itertools import combinations, permutations\na = [1, 2, 3]\nfor pair in combinations(a, 2):\n    print(pair)\nfor p in permutations(a):\n    print(p)",
+            "fail": "combinations と permutations を取り違えると、場合の数が全然違います。「順番が意味を持つか」を考えて選びます。また、permutations は要素に重複があると、重複した並べ方も出します。重複を消したい場合は、set に入れるなどの追加の処理が要ります。"
+          },
+          {
+            "h": "bit 全探索：部分集合を全部試す",
+            "body": "完成例の bit 全探索は、「各要素を使うか使わないか」の全探索の標準形です。合計の判定や数え上げにそのまま使えます。\n\n下のコードは、[1, 2, 3] の部分集合で合計が 3 になるものを数えます。1行ずつ読みます。\n1行目 `a = [1, 2, 3]` と 2行目 `n = 3`：データです。\n3行目 `count = 0`：数える変数です。\n4行目 `for bit in range(2 ** n):`：8 通りの選び方を順に試します。\n5行目 `total = 0`：この選び方の合計です。\n6行目 `for i in range(n):`：各要素を見ます。\n7〜8行目 `if bit >> i & 1: total += a[i]`：選ばれている要素だけ足します。\n9行目 `if total == 3: count += 1`：合計が 3 なら数えます。\n10行目 `print(count)`：{3} と {1, 2} の2通りなので 2 と表示されます。\n\n処理回数は 2 の n 乗 × n です。n = 20 で約 2000 万回、際どいですが Python では数秒かかることもあります。n の上限を見て判断しましょう。",
+            "code": "a = [1, 2, 3]\nn = 3\ncount = 0\nfor bit in range(2 ** n):\n    total = 0\n    for i in range(n):\n        if bit >> i & 1:\n            total += a[i]\n    if total == 3:\n        count += 1\nprint(count)",
+            "fail": "2 ** n の範囲指定を間違えると、全通りを試せません。range(2 ** n) は 0 から 2 の n 乗 - 1 までで、ちょうど全通りです。また、n = 25 を超えると 2 の n 乗が 3000 万を超えて厳しくなります。その場合は、半分に分ける工夫（半分全列挙）や DP が必要で、それは応用テーマの範囲です。"
+          },
+          {
+            "h": "枝刈り：ダメだと分かったら切る",
+            "body": "全探索に「見込みのない枝を切る」工夫を加えたのが枝刈りです。たとえば、数が全部プラスの部分和問題では、「合計が目標を超えたら、その先に何を足しても戻らない」ので、探索を打ち切れます。\n\n下のコードは、再帰で部分和の数を数えつつ枝刈りします。1行ずつ読みます。データは [1, 2, 3, 4]、目標は 5 です。\n1行目 `a = [1, 2, 3, 4]` と 2行目 `K = 5`：データです。\n3行目 `def dfs(i, total):`：i 番目まで決めて、合計が total の状態です。\n4〜5行目 `if total > K: return 0`：枝刈りです。超えたら、この先は全部ダメなので 0 を返して戻ります。\n6〜7行目 `if i == len(a): return 1 if total == K else 0`：全部決まったら判定します。\n8行目：使わない場合と使う場合の合計を返します。\n9行目 `print(dfs(0, 0))`：{1, 4} と {2, 3} の2通りで 2 と表示されます。\n\n枝刈りの条件は「本当にダメと言い切れるか」が全てです。マイナスの数がある問題では、「超えたらダメ」とは言い切れません。",
+            "code": "a = [1, 2, 3, 4]\nK = 5\n\ndef dfs(i, total):\n    if total > K:\n        return 0\n    if i == len(a):\n        return 1 if total == K else 0\n    return dfs(i + 1, total) + dfs(i + 1, total + a[i])\n\nprint(dfs(0, 0))",
+            "fail": "枝刈りの条件を間違えると、正しい答えまで切り落としてしまいます。「その先に答えが絶対にない」と証明できる場合だけ切るのが鉄則です。迷ったら、切らない（素直な全探索）方が安全です。"
+          },
+          {
+            "h": "順列の全探索：巡回の最小コスト",
+            "body": "「都市を全部回る最短の順番」のような問題は、順列の全探索で解けます。都市が n 個なら、順番は (n - 1) の階乗通り（出発点を固定するため）で、n = 8 なら 5040 通り、n = 10 でも 362880 通りまで可能です。\n\n下のコードを1行ずつ読みます。都市は3つで、距離の表 d を使います。\n1行目 `from itertools import permutations`：取り込みます。\n2行目 `d = [[0, 1, 2], [1, 0, 1], [2, 1, 0]]`：距離の表です。d[i][j] が都市 i から j への距離です。\n3行目 `ans = 10**18`：答えの候補です。\n4行目 `for route in permutations([1, 2]):`：出発点 0 を固定し、残りの都市の順番を全部試します。\n5行目 `cost = d[0][route[0]]`：出発点から最初の都市までの距離です。\n6〜7行目：都市間の距離を足していきます。\n8行目 `cost += d[route[-1]][0]`：最後の都市から出発点に戻る距離です。\n9行目 `ans = min(ans, cost)`：最小を残します。\n10行目 `print(ans)`：0→1→2→0 が 1 + 1 + 2 = 4、0→2→1→0 も 4 なので、4 と表示されます。\n\n「戻る距離を足し忘れる」のが典型的なミスです。問題文で「出発点に戻るか」を確認しましょう。",
+            "code": "from itertools import permutations\nd = [[0, 1, 2], [1, 0, 1], [2, 1, 0]]\nans = 10**18\nfor route in permutations([1, 2]):\n    cost = d[0][route[0]]\n    for i in range(len(route) - 1):\n        cost += d[route[i]][route[i + 1]]\n    cost += d[route[-1]][0]\n    ans = min(ans, cost)\nprint(ans)",
+            "fail": "都市数が増えると階乗は爆発します。n = 11 で (n - 1)! は約 360 万通り（際どい）、n = 13 では 4 億通りを超えて無理です。大きい n では DP（ビット DP）が必要で、応用テーマの範囲になります。全探索は「小さい n 専用」と割り切るのが大事です。"
+          },
+          {
+            "h": "組み合わせで十分な問題を見分ける",
+            "body": "「3つの数の合計」のような問題では、i < j < k の組み合わせだけを試せば十分で、順列（並べ方まで区別）を試すのは無駄です。combinations は、ちょうどその「重複のない選び方」を出してくれます。\n\n下のコードは [1, 2, 3, 4, 5] から3つ選んで合計が 9 になる組み合わせを数えます。1行ずつ読みます。\n1行目 `from itertools import combinations`：取り込みます。\n2行目 `a = [1, 2, 3, 4, 5]`：データです。\n3行目 `count = 0`：数える変数です。\n4行目 `for x, y, z in combinations(a, 3):`：3つの組み合わせを順に出します。\n5〜6行目 `if x + y + z == 9: count += 1`：合計が 9 なら数えます。\n7行目 `print(count)`：(1, 3, 5) と (2, 3, 4) の2通りで 2 と表示されます。\n\n三重ループで i < j < k と書くのと同じですが、combinations の方が短く、添字のミスがありません。",
+            "code": "from itertools import combinations\na = [1, 2, 3, 4, 5]\ncount = 0\nfor x, y, z in combinations(a, 3):\n    if x + y + z == 9:\n        count += 1\nprint(count)",
+            "fail": "combinations は「リストの位置」で区別します。同じ値が複数ある場合、(値が同じでも) 別の組み合わせとして数えられます。それが問題の数え方と合っているか（位置で数えるか、値で数えるか）を確認しましょう。"
+          }
+        ]
+      },
+      "problems": [
+        {
+          "id": "pb9-01",
+          "title": "組み合わせを全部表示",
+          "stage": 1,
+          "prompt": "整数 n, r と、n 個の整数が入力されます。n 個の中から r 個を選ぶ組み合わせを全部、各組み合わせを空白で区切った1行として、辞書式の順番（リストの前にある要素を優先する順）で表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "from itertools import combinations\nn, r = map(int, input().split())\na = list(map(int, input().split()))\nfor comb in combinations(a, ???):\n    print(*comb)\n",
+          "solution": "from itertools import combinations\nn, r = map(int, input().split())\na = list(map(int, input().split()))\nfor comb in combinations(a, r):\n    print(*comb)",
+          "hints": [
+            "combinations(リスト, r) が、r 個の組み合わせを順に出します。",
+            "print(*comb) で、組を空白区切りに広げて表示できます。"
+          ],
+          "tests": [
+            {
+              "input": "4 2\n1 2 3 4",
+              "output": "1 2\n1 3\n1 4\n2 3\n2 4\n3 4",
+              "public": true
+            },
+            {
+              "input": "3 3\n5 6 7",
+              "output": "5 6 7",
+              "public": false
+            },
+            {
+              "input": "3 1\n9 8 7",
+              "output": "9\n8\n7",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：組み合わせの列挙は itertools の combinations が担当します。リストの順番を保ったまま、「前にある要素を多く含むものから」順に出てきます。\n\nコードを1行ずつ読む：\n1行目：combinations を取り込みます。\n2〜3行目：入力を受け取ります。\n4行目：r 個の組み合わせを順に取り出します。\n5行目：組を空白区切りで表示します。\n\n[1, 2, 3, 4] から2つ選ぶと、(1, 2)、(1, 3)、(1, 4)、(2, 3)、(2, 4)、(3, 4) の6通りです。\n\nつまずきやすいところ：r が n と同じ場合は1通りだけ、r = 1 の場合は各要素が1つずつ出ます。また、combinations は「値」ではなく「位置」で組み合わせを作るので、リストに同じ値があっても、そのままの個数分出てきます。\n\n確かめ方：行数は nCr 通りになっているはずです（4 個から 2 個なら 6 行）。"
+        },
+        {
+          "id": "pb9-02",
+          "title": "順列を全部表示",
+          "stage": 1,
+          "prompt": "文字列 s（長さは 1 以上 7 以下、文字は全部違います）が入力されます。s の文字を並べ替えて作れる文字列を全部、辞書順（アルファベット順）に、1行ずつ表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "from itertools import permutations\ns = input()\nfor p in permutations(???(s)):\n    print(\"\".join(p))\n",
+          "solution": "from itertools import permutations\ns = input()\nfor p in permutations(sorted(s)):\n    print(\"\".join(p))",
+          "hints": [
+            "permutations は、渡した順番をもとに並べ方を出します。辞書順に出したいなら、先に並べ替えてから渡します。",
+            "sorted(文字列) は、文字を小さい順に並べたリストを返します。"
+          ],
+          "tests": [
+            {
+              "input": "abc",
+              "output": "abc\nacb\nbac\nbca\ncab\ncba",
+              "public": true
+            },
+            {
+              "input": "ba",
+              "output": "ab\nba",
+              "public": false
+            },
+            {
+              "input": "a",
+              "output": "a",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：permutations は、与えた並びを基準に、並べ替えを「辞書式の順番」で出します。入力が ba のように逆順でも、sorted(s) で小さい順に直してから渡せば、出力は辞書順になります。\n\nコードを1行ずつ読む：\n1行目：permutations を取り込みます。\n2行目：文字列を受け取ります。\n3行目：並べ替えた文字の並び方の全部を順に取り出します。\n4行目：文字の組を join で文字列に戻して表示します。\n\nabc なら 3 の階乗 = 6 通りです。\n\nつまずきやすいところ：sorted せずに permutations(s) と書くと、入力の順番を基準にした順序で出てきます（ba なら ba、ab の順）。問題が「辞書順」と指定しているので、sorted が必要です。また、文字に重複がある場合、permutations は重複した文字列も出します（今回は文字が全部違うという条件があります）。\n\n確かめ方：行数は「長さの階乗」通りです（長さ 3 なら 6 行）。"
+        },
+        {
+          "id": "pb9-03",
+          "title": "部分和の判定（bit 全探索）",
+          "stage": 2,
+          "prompt": "整数 n と K が空白で区切って入力され、次に n 個の整数が入力されます。各数を最大で1回まで使って、合計をちょうど K にできるかどうかを判定し、できれば Yes、できなければ No と表示してください（何も使わない合計 0 も可）。n は 20 以下です。",
+          "starter": "n, K = map(int, input().split())\na = list(map(int, input().split()))\nans = \"No\"\nfor bit in range(???):\n    total = 0\n    for i in range(n):\n        if bit >> i & 1:\n            total += a[i]\n    if total == K:\n        ans = \"Yes\"\nprint(ans)\n",
+          "solution": "n, K = map(int, input().split())\na = list(map(int, input().split()))\nans = \"No\"\nfor bit in range(2 ** n):\n    total = 0\n    for i in range(n):\n        if bit >> i & 1:\n            total += a[i]\n    if total == K:\n        ans = \"Yes\"\nprint(ans)",
+          "hints": [
+            "選び方は 2 の n 乗通りです。bit が各選び方に対応します。",
+            "bit の i ビット目が 1 のとき、a[i] を使います。"
+          ],
+          "tests": [
+            {
+              "input": "4 5\n1 2 3 4",
+              "output": "Yes",
+              "public": true
+            },
+            {
+              "input": "3 10\n1 2 3",
+              "output": "No",
+              "public": false
+            },
+            {
+              "input": "3 0\n5 6 7",
+              "output": "Yes",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：bit 全探索です。0 から 2 の n 乗 - 1 までの各数が、1つの選び方に対応します。全部の選び方の合計を計算して、K と一致するものがあるかを見ます。\n\nコードを1行ずつ読む：\n1〜2行目：入力を受け取ります。\n3行目：答えを No から始めます。\n4行目：選び方を全部試します。\n5〜8行目：選ばれた数の合計を計算します。\n9〜10行目：合計が K なら Yes にします。\n11行目：答えを表示します。\n\nK = 0 のときは、bit = 0（何も使わない）が必ず一致するので、答えは Yes です。\n\nつまずきやすいところ：2 ** n の書き方です。2 の n 乗は 2 ** n と書きます（2 ^ n は別の意味の演算になってしまいます）。また、見つけた時点で break すれば速くなりますが、全部試しても n = 20 なら間に合います。\n\n確かめ方：K が全部の合計より大きければ、必ず No です。"
+        },
+        {
+          "id": "pb9-04",
+          "title": "3つの数の合計（combinations）",
+          "stage": 2,
+          "prompt": "整数 n と K が空白で区切って入力され、次に n 個の整数が入力されます。違う位置にある3つの数で、合計がちょうど K になる組み合わせが何通りあるかを表示してください。",
+          "starter": "from itertools import combinations\nn, K = map(int, input().split())\na = list(map(int, input().split()))\ncount = 0\nfor x, y, z in combinations(a, ???):\n    if x + y + z == K:\n        count += 1\nprint(count)\n",
+          "solution": "from itertools import combinations\nn, K = map(int, input().split())\na = list(map(int, input().split()))\ncount = 0\nfor x, y, z in combinations(a, 3):\n    if x + y + z == K:\n        count += 1\nprint(count)",
+          "hints": [
+            "3つの組み合わせは combinations(a, 3) です。",
+            "位置で区別するので、同じ値でも別の組み合わせとして数えます。"
+          ],
+          "tests": [
+            {
+              "input": "5 6\n1 2 3 4 5",
+              "output": "1",
+              "public": true
+            },
+            {
+              "input": "4 9\n2 3 4 5",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "6 10\n1 2 3 4 5 6",
+              "output": "3",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：3つの数の組み合わせは combinations(a, 3) で全部出せます。合計が K のものを数えるだけです。三重ループで書くより短く、添字のミスがありません。\n\nコードを1行ずつ読む：\n1行目：combinations を取り込みます。\n2〜3行目：入力を受け取ります。\n4行目：数える変数です。\n5行目：3つの組み合わせを順に取り出します。\n6〜7行目：合計が K なら数えます。\n8行目：数を表示します。\n\n[1, 2, 3, 4, 5, 6] で K = 10 なら、(1, 3, 6)、(1, 4, 5)、(2, 3, 5) の3通りです。\n\nつまずきやすいところ：「違う位置にある3つ」という数え方です。combinations は位置で組み合わせを作るので、値が重複していても問題の数え方と一致します。また、n が 3 未満のときは組み合わせがなく、答えは 0 です。\n\n確かめ方：n = 3 なら、組み合わせは1通りだけです。"
+        },
+        {
+          "id": "pb9-05",
+          "title": "部分和の数え方（枝刈り）",
+          "stage": 2,
+          "prompt": "整数 n と K が空白で区切って入力され、次に n 個の正の整数が入力されます。各数を最大で1回まで使って、合計がちょうど K になる選び方が何通りあるかを表示してください（何も使わない選び方も、合計 0 として数えます）。n は 25 以下です。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\nn, K = map(int, input().split())\na = list(map(int, input().split()))\n\ndef dfs(i, total):\n    if total > K:\n        return ???\n    if i == n:\n        return 1 if total == K else 0\n    return dfs(i + 1, total) + dfs(i + 1, total + a[i])\n\nprint(dfs(0, 0))\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\nn, K = map(int, input().split())\na = list(map(int, input().split()))\n\ndef dfs(i, total):\n    if total > K:\n        return 0\n    if i == n:\n        return 1 if total == K else 0\n    return dfs(i + 1, total) + dfs(i + 1, total + a[i])\n\nprint(dfs(0, 0))",
+          "hints": [
+            "数が全部正なので、合計が K を超えたら、その先は絶対に K に戻りません。",
+            "打ち切るときに返すのは「その先の選び方の数」= 0 です。"
+          ],
+          "tests": [
+            {
+              "input": "4 5\n1 2 3 4",
+              "output": "2",
+              "public": true
+            },
+            {
+              "input": "5 3\n1 1 1 1 1",
+              "output": "10",
+              "public": false
+            },
+            {
+              "input": "3 100\n10 20 30",
+              "output": "0",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：pb5 の部分和の数え方に、枝刈りを加えたものです。数が全部正なので、「合計が K を超えたら、その先に何を足しても K には戻らない」と言い切れます。その時点で 0 を返して探索を打ち切ると、無駄な分岐が大幅に減ります。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3〜4行目：入力を受け取ります。\n5行目 `def dfs(i, total):`：i 番目まで決めて、合計が total の状態から数える関数です。\n6〜7行目：枝刈りです。超えたら 0 を返します。\n8〜9行目：全部決まったら、合計が K のときだけ 1 を返します。\n10行目：使わない場合と使う場合の合計を返します。\n11行目：最初の状態から呼んで表示します。\n\n[1, 1, 1, 1, 1] で K = 3 なら、5 個から 3 個選ぶ 10 通りです。\n\nつまずきやすいところ：枝刈りは「数が全部正」という条件があって初めて正しいです。もし負の数が混ざる問題なら、この枝刈りは使えません。条件の根拠を確認するのが大事です。また、枝刈りをしても最悪の場合の通り数が減らないこともあります（K が大きい場合など）。\n\n確かめ方：K = 0 なら、何も使わない1通りだけが答えです。"
+        },
+        {
+          "id": "pb9-06",
+          "title": "プラスとマイナスを入れる",
+          "stage": 3,
+          "prompt": "整数 n が入力され、次に n 個の整数が入力され、次に整数 T が入力されます。数の順番は変えずに、数の間に + か - を入れて式を作ります（一番最初の数の前には何も入れません）。式の値がちょうど T になる入れ方が何通りあるかを表示してください。n は 10 以下です。",
+          "starter": "# 間の符号は n - 1 個。各符号の選び方を全部試す\n",
+          "solution": "from itertools import product\nn = int(input())\na = list(map(int, input().split()))\nT = int(input())\ncount = 0\nfor signs in product([1, -1], repeat=n - 1):\n    total = a[0]\n    for i in range(n - 1):\n        total += signs[i] * a[i + 1]\n    if total == T:\n        count += 1\nprint(count)",
+          "hints": [
+            "符号の並びは、itertools の product で全部出せます。",
+            "符号を +1 / -1 として持つと、式の値が掛け算で計算できます。"
+          ],
+          "tests": [
+            {
+              "input": "3\n1 2 3\n0",
+              "output": "1",
+              "public": true
+            },
+            {
+              "input": "2\n5 5\n0",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "4\n1 1 1 1\n2",
+              "output": "3",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：符号の入れ方は 2 の (n - 1) 乗通りです。itertools の product は、「[1, -1] から n - 1 個を選ぶ並び」を全部出してくれます（repeat が個数です）。各並びについて式の値を計算し、T と一致するものを数えます。\n\nコードを1行ずつ読む：\n1行目：product を取り込みます。\n2〜4行目：入力を受け取ります。\n5行目：数える変数です。\n6行目：符号の並びを全部試します。\n7〜9行目：最初の数に、符号 × 次の数を順に足して、式の値を作ります。\n10〜11行目：T と一致したら数えます。\n12行目：数を表示します。\n\n[1, 1, 1, 1] で T = 2 の場合、符号は「+ + -」「+ - +」「- + +」の3通り（最初の数は固定で +）です。\n\nつまずきやすいところ：符号の個数は n ではなく n - 1 です（間の数だけ）。また、最初の数に符号を付けてしまうと、問題と違う数え方になります。product の repeat の意味（同じ選択肢を繰り返し使う）も確認しましょう。\n\n確かめ方：n = 1 なら、符号は0個で、式の値はその数だけです。"
+        },
+        {
+          "id": "pb9-07",
+          "title": "2グループの差を最小に",
+          "stage": 3,
+          "prompt": "整数 n と、n 個の正の整数が入力されます。全部の数を2つのグループに分けるとき（空のグループも可）、2つのグループの合計の差の最小値を表示してください。n は 20 以下です。",
+          "starter": "# 片方のグループの選び方を全部試し、合計の差を見る\n",
+          "solution": "n = int(input())\na = list(map(int, input().split()))\ntotal_all = sum(a)\nans = total_all\nfor bit in range(2 ** n):\n    s = 0\n    for i in range(n):\n        if bit >> i & 1:\n            s += a[i]\n    diff = abs(total_all - 2 * s)\n    ans = min(ans, diff)\nprint(ans)",
+          "hints": [
+            "片方のグループの合計を s とすると、もう片方は全体 - s で、差は |全体 - 2s| です。",
+            "s が全体の半分に一番近い選び方が答えです。"
+          ],
+          "tests": [
+            {
+              "input": "4\n1 2 3 4",
+              "output": "0",
+              "public": true
+            },
+            {
+              "input": "3\n5 2 3",
+              "output": "0",
+              "public": false
+            },
+            {
+              "input": "4\n3 5 9 2",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "1\n7",
+              "output": "7",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：グループ分けは「片方のグループに何を入れるか」と同じことです。選び方を bit 全探索で全部試し、片方の合計 s から差 |全体 - 2s| を計算して、最小を残します。\n\nコードを1行ずつ読む：\n1〜2行目：入力を受け取ります。\n3行目：全体の合計です。\n4行目：答えの候補を、全体の合計（片方が空の場合の差）から始めます。\n5〜8行目：選び方ごとに、選んだ側の合計 s を計算します。\n9行目：差を |全体 - 2s| で計算します。もう片方の合計は 全体 - s なので、差は (全体 - s) - s = 全体 - 2s の絶対値です。\n10行目：最小を残します。\n11行目：答えを表示します。\n\n[3, 5, 9, 2]（全体 19）では、{9} で差が 1、{3, 5, 2} でも差が 1 で、これが最小です（19 は奇数なので 0 にはなりません）。\n\nつまずきやすいところ：bit とその反転（選び方を逆にしたもの）は同じ分け方を表しますが、両方試しても答えは変わりません（無駄ではあります）。また、この問題は部分和の応用なので、DP でも解けます（n が大きい場合はそちらが速いです）。\n\n確かめ方：数が1つだけなら、差はその数そのものです。"
+        },
+        {
+          "id": "pb9-08",
+          "title": "ナップサックを全探索で",
+          "stage": 3,
+          "prompt": "整数 n と W が空白で区切って入力され、続く n 行に、各品物の「重さ 価値」が空白で区切って入力されます。重さの合計が W 以下になるように品物を選ぶとき、価値の合計の最大値を表示してください。n は 20 以下です。",
+          "starter": "# 選び方を bit 全探索で全部試し、重さが制限内のものだけ評価する\n",
+          "solution": "n, W = map(int, input().split())\nitems = []\nfor _ in range(n):\n    w, v = map(int, input().split())\n    items.append((w, v))\nans = 0\nfor bit in range(2 ** n):\n    tw = 0\n    tv = 0\n    for i in range(n):\n        if bit >> i & 1:\n            tw += items[i][0]\n            tv += items[i][1]\n    if tw <= W:\n        ans = max(ans, tv)\nprint(ans)",
+          "hints": [
+            "各選び方について、重さの合計と価値の合計を両方計算します。",
+            "重さが W 以下の選び方だけが候補です。"
+          ],
+          "tests": [
+            {
+              "input": "3 5\n2 3\n3 4\n4 5",
+              "output": "7",
+              "public": true
+            },
+            {
+              "input": "2 3\n4 10\n3 5",
+              "output": "5",
+              "public": false
+            },
+            {
+              "input": "1 1\n2 100",
+              "output": "0",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：pb3 のナップサックを、今度は全探索で解きます。選び方は 2 の n 乗通りで、n が 20 以下なら全部試せます。各選び方の重さと価値を計算し、重さが制限内のものの中で、価値の最大を残します。\n\nコードを1行ずつ読む：\n1行目：n, W を受け取ります。\n2〜5行目：品物を (重さ, 価値) の組のリストにします。\n6行目：答えを 0 から始めます（何も選ばない場合です）。\n7行目：選び方を全部試します。\n8〜12行目：選んだ品物の重さと価値を合計します。\n13〜14行目：重さが制限内なら、価値の最大を更新します。\n15行目：答えを表示します。\n\n品物 (2, 3)、(3, 4)、(4, 5)、W = 5 では、(2, 3) と (3, 4) の組み合わせで重さ 5、価値 7 が最大です。pb3 の DP と答えが一致することを比べてみましょう。\n\nつまずきやすいところ：重さオーバーの選び方を候補に入れてしまうことです。また、n が 20 を大きく超える問題では、この方法は使えません（DP の出番です）。「n の上限を見て方法を選ぶ」のが実践的な判断です。\n\n確かめ方：全部の品物が制限より重ければ、答えは 0 です。"
+        },
+        {
+          "id": "pb9-09",
+          "title": "回文の部分文字列の数",
+          "stage": 3,
+          "prompt": "文字列 s（長さは 100 以下）が入力されます。s の部分文字列（連続した一部分）のうち、回文（前から読んでも後ろから読んでも同じ）になっているものの数を表示してください。位置が違えば、同じ文字列でも別々に数えます。",
+          "starter": "# 始点と終点の組み合わせを全部試し、反転して比べる\n",
+          "solution": "s = input()\nn = len(s)\ncount = 0\nfor l in range(n):\n    for r in range(l, n):\n        t = s[l:r + 1]\n        if t == t[::-1]:\n            count += 1\nprint(count)",
+          "hints": [
+            "部分文字列は、始点 l と終点 r の組み合わせで全部表せます。",
+            "回文の判定は、文字列を反転したものと比べます。"
+          ],
+          "tests": [
+            {
+              "input": "aaa",
+              "output": "6",
+              "public": true
+            },
+            {
+              "input": "abc",
+              "output": "3",
+              "public": false
+            },
+            {
+              "input": "abba",
+              "output": "6",
+              "public": false
+            },
+            {
+              "input": "a",
+              "output": "1",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：部分文字列は「始点 l と終点 r の組」で全部表せます。組み合わせは最大で約 n の2乗 / 2 通り（n = 100 で約 5000 通り）で、各判定も短いので、全探索で十分です。\n\nコードを1行ずつ読む：\n1〜2行目：文字列と長さを受け取ります。\n3行目：数える変数です。\n4行目：始点 l を全部試します。\n5行目：終点 r を l 以降全部試します。\n6行目：部分文字列 s[l:r + 1] を切り出します（スライスの終端は含まないので + 1 が必要です）。\n7〜8行目：反転したものと一致すれば回文なので数えます。\n9行目：数を表示します。\n\naaa なら、部分文字列は a、a、a、aa、aa、aaa の6つで、全部が回文です。abba では、a、b、b、a、bb、abba の6つが回文です。\n\nつまずきやすいところ：スライスの終端です。s[l:r] は r を含まないので、r まで含めたいときは s[l:r + 1] と書きます。また、1文字の部分文字列は必ず回文です（答えは最低でも n になります）。\n\n確かめ方：全部違う文字なら、答えはちょうど n（1文字のものだけ）です。"
+        },
+        {
+          "id": "pb9-10",
+          "title": "全部の都市を回る最短ルート",
+          "stage": 3,
+          "prompt": "都市が n 個（番号は 0 から n - 1）あります。続く n 行に、距離の表が入力されます（i 行目 j 列目が、都市 i から都市 j への距離です。自分自身への距離は 0 です）。都市 0 から出発して、全部の都市をちょうど1回ずつ訪れ、最後に都市 0 に戻るとき、距離の合計の最小値を表示してください。n は 8 以下です。",
+          "starter": "# 出発点を固定し、残りの都市の順番を順列で全部試す\n",
+          "solution": "from itertools import permutations\nn = int(input())\nd = [list(map(int, input().split())) for _ in range(n)]\nans = 10**18\nfor route in permutations(range(1, n)):\n    cost = d[0][route[0]]\n    for i in range(len(route) - 1):\n        cost += d[route[i]][route[i + 1]]\n    cost += d[route[-1]][0]\n    ans = min(ans, cost)\nprint(ans)",
+          "hints": [
+            "出発点を 0 に固定すると、試す順番は (n - 1) の階乗通りになります。",
+            "最後に「最後の都市から 0 へ戻る距離」を足すのを忘れずに。"
+          ],
+          "tests": [
+            {
+              "input": "3\n0 1 2\n1 0 1\n2 1 0",
+              "output": "4",
+              "public": true
+            },
+            {
+              "input": "4\n0 2 9 10\n1 0 6 4\n15 7 0 8\n6 3 12 0",
+              "output": "21",
+              "public": false
+            },
+            {
+              "input": "2\n0 5\n7 0",
+              "output": "12",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：レッスンで見た巡回セールスマン問題の入口です。出発点を都市 0 に固定し、残りの都市の訪問順を permutations で全部試します。各順番について距離の合計を計算し、最小を残します。n = 8 なら順番は 5040 通りで十分に可能です。\n\nコードを1行ずつ読む：\n1行目：permutations を取り込みます。\n2〜3行目：距離の表を受け取ります。\n4行目：答えの候補を大きな数から始めます。\n5行目：都市 1 から n - 1 の順番を全部試します。\n6〜8行目：0 から最初の都市、都市間、の距離を足します。\n9行目：最後の都市から 0 に戻る距離を足します。\n10行目：最小を残します。\n11行目：答えを表示します。\n\n4 都市のテストでは、0 → 2 → 3 → 1 → 0 の順で 9 + 8 + 3 + 1 = 21 が最小です。距離の表は対称とは限らない（行きと帰りで違う）ことに注意してください。\n\nつまずきやすいところ：戻る距離の足し忘れと、出発点を固定しないで全都市の順列を試す無駄です。また、n = 2 のとき、route は (1,) の1通りで、cost は d[0][1] + d[1][0] になります。\n\n確かめ方：n = 2 なら、答えは往きと帰りの合計です。"
+        }
+      ]
     }
   ]
 }
