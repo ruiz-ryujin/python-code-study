@@ -12120,6 +12120,359 @@
           "explanation": "考え方：0-1 BFS のグリッド版です。「壁のマスに入るコストが 1、それ以外は 0」という形は、まさに重みが 0 か 1 の最短路なので、deque の振り分けで解けます。ダイクストラ法でも同じ答えになります。\n\nコードを1行ずつ読む：\n1行目：deque を取り込みます。\n2〜3行目：グリッドを受け取ります。\n4〜6行目：dist と deque です。\n7〜12行目：S を探して開始設定をし、G の位置を覚えます。\n13〜22行目：0-1 BFS の本体です。隣のマスについて、入るコスト（壁なら 1）を足して緩和し、コストに応じて先頭か末尾に入れます。\n23〜24行目：ゴールの dist を表示します。\n\n2つ目のテストでは、S の周りは全部壁なので、最低1つは壊す必要があり、答えは 1 です（上の壁を壊して G に直行するのが最小）。\n\nつまずきやすいところ：コストの数え方です。「壁のマスに入るたびに 1」なので、同じ壁のマスを2回通っても 2 には…実際には最短路で同じマスを2回通ることはないので、気にしなくて大丈夫です。また、S と G のマスはコスト 0 です。\n\n確かめ方：壁を壊さずに着けるなら、答えは 0 です。"
         }
       ]
+    },
+    {
+      "category": "practice-adv",
+      "id": "pa3",
+      "title": "実践・応用テーマ3：Union-Find",
+      "subtitle": "グループの合体と判定、クラスカル法、グリッドの合体、重み付き（AtCoder 水〜青 1200〜1999相当・ABC C・D安定、E挑戦）",
+      "lesson": {
+        "intro": "Union-Find（ユニオンファインド、素集合データ構造）は、「要素をグループに分け、合体（unite）と、同じグループかの判定（find）を高速に行う」道具です。連結成分を何度も調べ直す代わりに、グループの情報を保ち続けます。\n\n新しい用語を定義します。「根（ね、root）」は、グループの代表の要素です。各要素は「親」を1つ持ち、親をたどると根に着きます。2つの要素が同じ根を持てば、同じグループです。「経路圧縮（けいろあっしゅく）」は、根を調べるついでに、途中の要素の親を根に付け替えて、次回から速くする工夫です。\n\nUnion-Find が効くのは、「辺を1つずつ追加しながら、つながりを判定する」タイプの問題です。逆に、辺の削除には弱い（基本の形では対応できない）ことも覚えておきましょう。",
+        "worked": {
+          "title": "合体と判定の流れ",
+          "code": "par = [0, 1, 2, 3, 4]\n\ndef find(x):\n    if par[x] == x:\n        return x\n    par[x] = find(par[x])\n    return par[x]\n\ndef unite(a, b):\n    ra = find(a)\n    rb = find(b)\n    if ra != rb:\n        par[ra] = rb\n\nunite(1, 2)\nunite(3, 4)\nunite(2, 3)\nprint(find(1) == find(4))\nprint(par)",
+          "explain": "完成例を追います。要素は 1〜4 で、最初は全員が自分の根（バラバラ）です。par[x] は x の親で、自分が根なら par[x] == x です。\n\n・unite(1, 2)：2 の根の下に 1 を付けます。par[1] = 2。\n・unite(3, 4)：par[3] = 4。\n・unite(2, 3)：2 の根は 2、3 の根は 4 なので、par[2] = 4。これで全員が同じグループです。\n・find(1)：親をたどると 1 → 2 → 4 で、根は 4 です。このとき経路圧縮で par[1] が 4 に付け替わります。\n・`print(find(1) == find(4))`：True と表示されます。\n・`print(par)`：[0, 4, 4, 4, 4] のようになります（付け替えのタイミングで変わります）。\n\nfind の再帰の中で par[x] を書き換える行が、経路圧縮です。これがあるおかげで、たどる距離がどんどん短くなります。"
+        },
+        "sections": [
+          {
+            "h": "find と unite の実装",
+            "body": "Union-Find の実装は、クラス（class）にまとめると使い回しやすいです。必要なのは、親の表 par、グループの大きさの表 size、find、unite、same（同じグループか）の5点です。\n\n下のコードを1行ずつ読みます。\n1行目 `class UnionFind:`：クラス定義です。\n2〜4行目 `def __init__(self, n):`：初期化です。par は「自分が根」の状態、size は全部 1 です。\n5〜9行目 `def find(self, x):`：根を返します。途中で経路圧縮をします。\n10〜16行目 `def unite(self, a, b):`：根同士を比べ、小さいグループを大きいグループの下に付けます（union by size）。付けたら、大きい方の size に合算します。\n17〜18行目 `def same(self, a, b):`：根が同じかを返します。\n19〜21行目：使ってみます。0 と 1、1 と 2 を合体させると、0 と 2 は同じグループで、大きさは 3 です。\n\nunion by size（大きい方に付ける）があると、木の高さが低く保たれて、find が速くなります。",
+            "code": "class UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n    def same(self, a, b):\n        return self.find(a) == self.find(b)\n\nuf = UnionFind(5)\nuf.unite(0, 1)\nuf.unite(1, 2)\nprint(uf.same(0, 2), uf.size[uf.find(0)])",
+            "fail": "size の更新を忘れるのが典型的なミスです。par だけ付け替えて size を足し忘れると、「グループの大きさ」が永遠に古いままになります。また、unite で根同士を付け替える前に、必ず find で根を取り直します（要素そのものを付け替えると、木が壊れます）。"
+          },
+          {
+            "h": "グループの情報：大きさと個数",
+            "body": "size の表があると、「x のグループの大きさ」は size[find(x)] で一瞬に出ます。「グループの個数」は、「根である要素の数」と同じです。\n\n下のコードを1行ずつ読みます。要素は 0〜4 です。\n1〜3行目：par と size の初期化です（簡略化のため、find と unite は完成例の形を関数で用意したものとします）。\n4行目 `unite(0, 1)` と 5行目 `unite(1, 2)` と 6行目 `unite(3, 4)`：合体させます。グループは {0, 1, 2} と {3, 4} です。\n7行目 `roots = set(find(x) for x in range(5))`：全員の根を集めます。set なので重複が消えます。\n8行目 `print(len(roots))`：根の種類は 2 つなので、グループの個数は 2 と表示されます。\n\n「グループの個数」が必要な問題では、unite のたびに「実際に合体したら個数を 1 減らす」という数え方でも管理できます。",
+            "code": "par = list(range(5))\nsize = [1] * 5\n\ndef find(x):\n    if par[x] == x:\n        return x\n    par[x] = find(par[x])\n    return par[x]\n\ndef unite(a, b):\n    ra, rb = find(a), find(b)\n    if ra == rb:\n        return\n    if size[ra] > size[rb]:\n        ra, rb = rb, ra\n    par[ra] = rb\n    size[rb] += size[ra]\n\nunite(0, 1)\nunite(1, 2)\nunite(3, 4)\nroots = set(find(x) for x in range(5))\nprint(len(roots))",
+            "fail": "size を見るときは、必ず根の size を見ます（size[find(x)]）。要素 x 自身の size は、x が根でない限り意味を持ちません。同じく、「根かどうか」の判定は par[x] == x ですが、経路圧縮の前後で親は変わるので、根の集計は find を通してから行います。"
+          },
+          {
+            "h": "クラスカル法：最小全域木",
+            "body": "最小全域木（さいしょうぜんいきぼく、MST）は、「全部の頂点をつなぐ辺の集合（木）の中で、重さの合計が最小のもの」です。クラスカル法は、「辺を軽い順に見て、閉路（輪）を作らない辺だけを採用する」という貪欲法で、閉路の判定に Union-Find を使います。\n\n下のコードを1行ずつ読みます。頂点は 4 つです。\n1行目 `edges = [(1, 0, 1), (2, 1, 2), (5, 0, 2), (1, 2, 3), (6, 1, 3)]`：(重さ, a, b) の辺です。\n2行目 `edges.sort()`：重さの軽い順に並びます（組の最初の要素で比べられます）。\n3行目 `uf = UnionFind(4)`：Union-Find を用意します（節1のクラス）。\n4行目 `total = 0`：合計です。\n5行目 `for w, a, b in edges:`：軽い順に見ます。\n6〜8行目：a と b がまだ別のグループなら、採用して合体し、重さを足します。\n9行目 `print(total)`：採用されるのは重さ 1、2、1 の辺で、合計 4 と表示されます。\n\n「軽い順 + 閉路を作らない」という貪欲が正しいことは、交換法で証明できます。重さ 5 の辺 (0, 2) は、軽い辺で既につながっているので採用されません。",
+            "code": "edges = [(1, 0, 1), (2, 1, 2), (5, 0, 2), (1, 2, 3), (6, 1, 3)]\nedges.sort()\nuf = UnionFind(4)\ntotal = 0\nfor w, a, b in edges:\n    if not uf.same(a, b):\n        uf.unite(a, b)\n        total += w\nprint(total)",
+            "fail": "辺の並びを (a, b, 重さ) のまま sort すると、重さ順になりません。クラスカル法では、並べ替えのために (重さ, a, b) の順で組を作るのがコツです。また、全部つながらないグラフでは、採用できる辺が n - 1 本未満になります。問題がその場合の扱い（-1 を出すなど）を指定しているか確認しましょう。"
+          },
+          {
+            "h": "グリッドへの応用：島の合体",
+            "body": "Union-Find はグリッドにも使えます。「マスが1つずつ有効になっていく」タイプの問題では、有効になったマスを、既に有効な隣のマスと合体させながら、島の数を数えます。\n\n下のコードを1行ずつ読みます。1 行 3 列のグリッドで、マスを (0, 0)、(0, 2)、(0, 1) の順に有効にします。\n1行目 `uf = UnionFind(3)`：マスを 0、1、2 と番号付けします（列の番号です）。\n2行目 `active = [False] * 3`：有効かどうかの表です。\n3行目 `islands = 0`：島の数です。\n4行目 `order = [0, 2, 1]`：有効にする順番です。\n5行目 `for x in order:`：順に有効にします。\n6〜7行目：有効にして、島の数を 1 増やします。\n8〜11行目：左右の隣が有効で、別の島なら、合体して島の数を 1 減らします。\n12行目 `print(islands)`：流れは 1 → 2 → 1 で、最後は 1 と表示されます。\n\n「増やしてから、合体で減らす」という数え方が、このタイプの定番です。",
+            "code": "uf = UnionFind(3)\nactive = [False] * 3\nislands = 0\norder = [0, 2, 1]\nfor x in order:\n    active[x] = True\n    islands += 1\n    for nb in (x - 1, x + 1):\n        if 0 <= nb < 3 and active[nb] and not uf.same(x, nb):\n            uf.unite(x, nb)\n            islands -= 1\nprint(islands)",
+            "fail": "島の数を減らすのは「実際に合体したとき」だけです。隣が有効でも、既に同じ島（別の経路でつながっている）なら減らしません。same の確認を忘れると、数えすぎてマイナスになることもあります。"
+          },
+          {
+            "h": "重み付き Union-Find：差の情報を持つ",
+            "body": "応用として、「値の差」の情報を持つ重み付き Union-Find があります。各要素について「根との差（ポテンシャル）」を記録すると、「value[b] - value[a] = w」という情報の追加と、「2つの要素の差」の問い合わせができます。\n\n下のコードを1行ずつ読みます。\n1行目 `par = [0, 1, 2, 3]` と 2行目 `pot = [0, 0, 0, 0]`：親と、「親との差」です。pot[x] は value[x] - value[par[x]] を表します。\n3〜8行目 `def find(x):`：根を返しながら、pot[x] を「根との差」に直します（経路圧縮の応用です）。\n9〜11行目 `def weight(x):`：根との差を返します。\n12行目 `def diff(a, b):`：同じグループなら、value[b] - value[a] = weight(b) - weight(a) で出ます。\n\n仕組みは通常の Union-Find と同じで、「親子関係に差の情報を付ける」だけです。unite のときに、新しい親子関係の差を計算して設定するのが核心です（問題 pa3-09 で実装します）。",
+            "code": "par = [0, 1, 2, 3]\npot = [0, 0, 0, 0]\n\ndef find(x):\n    if par[x] == x:\n        return x\n    r = find(par[x])\n    pot[x] += pot[par[x]]\n    par[x] = r\n    return par[x]\n\ndef weight(x):\n    find(x)\n    return pot[x]\n\ndef diff(a, b):\n    return weight(b) - weight(a)",
+            "fail": "重み付き Union-Find は、符号の向きのミスが多発します。「pot[x] は value[x] - value[親]」なのか、その逆なのかを、最初に決めて一貫させるのが全てです。小さい例（2要素で差を1つ入れて、問い合わせてみる）で符号を確認してから使いましょう。"
+          }
+        ]
+      },
+      "problems": [
+        {
+          "id": "pa3-01",
+          "title": "Union-Find の基本クエリ",
+          "stage": 1,
+          "prompt": "要素が n 個（番号は 1 から n）あります。続く q 行にクエリが入力されます。各クエリは「t a b」の形で、t = 0 なら a と b を同じグループに合体させ、t = 1 なら a と b が同じグループかどうかを判定して、同じなら Yes、違うなら No と1行ずつ表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n    def same(self, a, b):\n        return self.find(a) == self.find(???)\n\nn, q = map(int, input().split())\nuf = UnionFind(n + 1)\nfor _ in range(q):\n    t, a, b = map(int, input().split())\n    if t == 0:\n        uf.unite(a, b)\n    else:\n        print(\"Yes\" if uf.same(a, b) else \"No\")\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n    def same(self, a, b):\n        return self.find(a) == self.find(b)\n\nn, q = map(int, input().split())\nuf = UnionFind(n + 1)\nfor _ in range(q):\n    t, a, b = map(int, input().split())\n    if t == 0:\n        uf.unite(a, b)\n    else:\n        print(\"Yes\" if uf.same(a, b) else \"No\")",
+          "hints": [
+            "same は「根が同じか」です。両方の find を比べます。",
+            "番号が 1 からなので、UnionFind は n + 1 個で作ります。"
+          ],
+          "tests": [
+            {
+              "input": "4 5\n0 1 2\n0 3 4\n1 1 3\n1 2 1\n1 3 4",
+              "output": "No\nYes\nYes",
+              "public": true
+            },
+            {
+              "input": "2 1\n1 1 2",
+              "output": "No",
+              "public": false
+            },
+            {
+              "input": "3 3\n0 1 2\n0 2 3\n1 1 3",
+              "output": "Yes",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：Union-Find の基本形です。unite で合体し、same で判定します。クエリが何回も来るタイプの問題では、そのたびにグラフを探索し直すのではなく、Union-Find でグループの状態を保ち続けるのが定石です。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます（find が再帰のため）。\n3〜21行目：UnionFind クラスです。find は経路圧縮つき、unite は小さい方を大きい方へ付ける形です。\n22行目：n + 1 個で作ります（番号 0 は使わないダミー）。\n23〜28行目：クエリを処理します。t = 0 なら合体、t = 1 なら判定して表示します。\n\n1 と 2、3 と 4 を合体させた状態では、1 と 3 は別のグループ（No）、3 と 4 は同じ（Yes）です。\n\nつまずきやすいところ：find の経路圧縮を書き忘れることです。圧縮がなくても答えは正しくなりますが、クエリが多いと遅くなります。また、unite の中で find を呼ばずに要素同士を直接つなぐと、木が壊れます。\n\n確かめ方：合体する前の判定は、必ず No（自分自身との判定を除く）です。"
+        },
+        {
+          "id": "pa3-02",
+          "title": "グループの大きさ",
+          "stage": 1,
+          "prompt": "要素が n 個（番号は 1 から n）あります。続く q 行に、合体させるペア「a b」が入力されます。そのあとに要素 x が入力されます。x が属するグループの大きさ（要素の数）を表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n\nn, q = map(int, input().split())\nuf = UnionFind(n + 1)\nfor _ in range(q):\n    a, b = map(int, input().split())\n    uf.unite(a, b)\nx = int(input())\nprint(uf.size[uf.???(x)])\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n\nn, q = map(int, input().split())\nuf = UnionFind(n + 1)\nfor _ in range(q):\n    a, b = map(int, input().split())\n    uf.unite(a, b)\nx = int(input())\nprint(uf.size[uf.find(x)])",
+          "hints": [
+            "大きさは「根」の size に記録されています。",
+            "size[x] ではなく、size[根] を見ます。"
+          ],
+          "tests": [
+            {
+              "input": "5 3\n1 2\n2 3\n4 5\n1",
+              "output": "3",
+              "public": true
+            },
+            {
+              "input": "5 3\n1 2\n2 3\n4 5\n5",
+              "output": "2",
+              "public": false
+            },
+            {
+              "input": "3 0\n2",
+              "output": "1",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：グループの大きさは、根の size に集約されています。x のグループの大きさは size[find(x)] です。\n\nコードを1行ずつ読む：\n1〜20行目：UnionFind クラスです（pa3-01 と同じ）。\n21〜25行目：合体のクエリを全部処理します。\n26〜27行目：x を受け取り、根の size を表示します。\n\n合体 (1, 2)、(2, 3)、(4, 5) のあとでは、1 のグループは {1, 2, 3} で大きさ 3、5 のグループは {4, 5} で大きさ 2 です。\n\nつまずきやすいところ：size[x] を直接見ることです。x が根でない場合、その size は古い情報（合体前の大きさ）のままです。必ず find で根を取ってから size を見ます。\n\n確かめ方：合体が0回なら、どの要素のグループも大きさ 1 です。"
+        },
+        {
+          "id": "pa3-03",
+          "title": "連結成分の数（Union-Find 版）",
+          "stage": 2,
+          "prompt": "頂点が n 個（番号は 1 から n）あり、辺が m 本あります。各辺は両方向に通れます。連結成分（つながっている頂点のかたまり）の数を表示してください。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n\nn, m = map(int, input().split())\nuf = UnionFind(n + 1)\nfor _ in range(m):\n    a, b = map(int, input().split())\n    uf.unite(a, b)\nroots = set(uf.find(v) for v in range(1, ??? + 1))\nprint(len(roots))\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n\nn, m = map(int, input().split())\nuf = UnionFind(n + 1)\nfor _ in range(m):\n    a, b = map(int, input().split())\n    uf.unite(a, b)\nroots = set(uf.find(v) for v in range(1, n + 1))\nprint(len(roots))",
+          "hints": [
+            "連結成分の数は、「根の種類の数」と同じです。",
+            "全頂点の find を set に集めると、重複が消えます。"
+          ],
+          "tests": [
+            {
+              "input": "5 2\n1 2\n3 4",
+              "output": "3",
+              "public": true
+            },
+            {
+              "input": "3 3\n1 2\n2 3\n1 3",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "4 0",
+              "output": "4",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：pb4-07（連結成分の個数）を Union-Find で解き直したものです。辺を全部 unite したあと、「根の種類の数」が連結成分の数です。DFS で数える方法と答えは同じですが、辺が追加されるタイプの問題では Union-Find の方が自然です。\n\nコードを1行ずつ読む：\n1〜20行目：UnionFind クラスです。\n21〜25行目：辺を全部合体させます。\n26行目：全頂点の根を set に集めます。\n27行目：その種類数を表示します。\n\n辺が (1, 2) と (3, 4) だけなら、グループは {1, 2}、{3, 4}、{5} の3つです。\n\nつまずきやすいところ：根を集めるときに、find を通さずに par を直接集めることです。経路圧縮されていない親は、根そのものではありません。必ず find 経由で集めます。\n\n確かめ方：辺が0本なら、答えは n です。"
+        },
+        {
+          "id": "pa3-04",
+          "title": "全部つながるのは何本目の辺か",
+          "stage": 2,
+          "prompt": "頂点が n 個（番号は 1 から n）あります。続く m 行に、辺が1本ずつ、追加される順番に入力されます（各辺は両方向に通れます）。辺を順に追加していき、初めて全部の頂点がつながった（連結成分が1つになった）ときの辺の番号（1 から数えます）を表示してください。全部追加してもつながらない場合は -1 と表示してください。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n        return True\n\nn, m = map(int, input().split())\nuf = UnionFind(n + 1)\ngroups = n\nans = -1\nfor i in range(1, m + 1):\n    a, b = map(int, input().split())\n    if uf.unite(a, b):\n        groups -= 1\n    if groups == ??? and ans == -1:\n        ans = i\nprint(ans)\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n        return True\n\nn, m = map(int, input().split())\nuf = UnionFind(n + 1)\ngroups = n\nans = -1\nfor i in range(1, m + 1):\n    a, b = map(int, input().split())\n    if uf.unite(a, b):\n        groups -= 1\n    if groups == 1 and ans == -1:\n        ans = i\nprint(ans)",
+          "hints": [
+            "グループの数を数えておき、合体が成功するたびに 1 減らします。",
+            "unite が「実際に合体したか」を返すようにすると、数えやすくなります。"
+          ],
+          "tests": [
+            {
+              "input": "4 3\n1 2\n3 4\n1 3",
+              "output": "3",
+              "public": true
+            },
+            {
+              "input": "3 1\n1 2",
+              "output": "-1",
+              "public": false
+            },
+            {
+              "input": "2 1\n1 2",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "4 4\n1 2\n2 3\n3 4\n1 4",
+              "output": "3",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：「辺を追加しながら状態を追う」タイプの問題です。グループの数を変数で持ち、unite が実際に合体したときだけ 1 減らします。グループ数が 1 になった最初の辺が答えです。\n\nコードを1行ずつ読む：\n1〜23行目：UnionFind クラスです。今回は unite が「合体したら True、既に同じグループなら False」を返す形にしています。\n24〜26行目：グループ数を n から始め、答えを -1 にしておきます。\n27〜32行目：辺を順に読み、合体したらグループ数を減らし、初めて 1 になったときの番号を記録します。\n33行目：答えを表示します。\n\n辺 (1, 2)、(3, 4)、(1, 3) では、3本目で全部がつながるので答えは 3 です。4つ目のテストでは、4本目は既につながった頂点同士の辺なので、答えは 3 のままです。\n\nつまずきやすいところ：辺のたびにグループ数を減らしてしまうことです。減らすのは「実際に合体したとき」だけです。同じグループ同士の辺では減りません。\n\n確かめ方：n = 2 で辺が1本あれば、答えは 1 です。"
+        },
+        {
+          "id": "pa3-05",
+          "title": "初めて輪ができる辺",
+          "stage": 2,
+          "prompt": "頂点が n 個（番号は 1 から n）あります。続く m 行に、辺が1本ずつ、追加される順番に入力されます（各辺は両方向に通れます）。辺を順に追加していき、初めて「輪（閉路）ができる」辺、つまり「両端が既につながっている辺」が現れたときの辺の番号（1 から数えます）を表示してください。最後まで輪ができない場合は -1 と表示してください。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n        return True\n    def same(self, a, b):\n        return self.find(a) == self.find(b)\n\nn, m = map(int, input().split())\nuf = UnionFind(n + 1)\nans = -1\nfor i in range(1, m + 1):\n    a, b = map(int, input().split())\n    if uf.???(a, b) and ans == -1:\n        ans = i\n    uf.unite(a, b)\nprint(ans)\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n        return True\n    def same(self, a, b):\n        return self.find(a) == self.find(b)\n\nn, m = map(int, input().split())\nuf = UnionFind(n + 1)\nans = -1\nfor i in range(1, m + 1):\n    a, b = map(int, input().split())\n    if uf.same(a, b) and ans == -1:\n        ans = i\n    uf.unite(a, b)\nprint(ans)",
+          "hints": [
+            "輪ができるのは、「辺の両端が、追加する前から同じグループ」のときです。",
+            "判定は unite の前に行います。"
+          ],
+          "tests": [
+            {
+              "input": "4 4\n1 2\n2 3\n1 3\n3 4",
+              "output": "3",
+              "public": true
+            },
+            {
+              "input": "3 2\n1 2\n2 3",
+              "output": "-1",
+              "public": false
+            },
+            {
+              "input": "2 2\n1 2\n1 2",
+              "output": "2",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：辺を追加する前に、その両端が既に同じグループなら、その辺は輪を閉じます。Union-Find の same で判定できます。クラスカル法（節3）の「閉路を作る辺を避ける」と同じ判定です。\n\nコードを1行ずつ読む：\n1〜25行目：UnionFind クラスです（same つき）。\n26〜28行目：答えを -1 にしておきます。\n29〜33行目：辺を順に読み、追加前に same を判定して、初めて輪ができる辺の番号を記録します。そのあと unite します（輪ができる辺でも、unite 自体は冗長なだけで害はありません）。\n34行目：答えを表示します。\n\n辺 (1, 2)、(2, 3) のあとでは 1 と 3 はつながっているので、辺 (1, 3) が輪を作ります。答えは 3 です。同じ辺が2回現れる場合（多重辺）も、2回目が輪になります。\n\nつまずきやすいところ：判定のタイミングです。unite したあとに same を判定すると、全部の辺が「同じグループ」になってしまいます。必ず「追加前」に判定します。\n\n確かめ方：辺が木（頂点数 - 1 本で輪なし）なら、答えは -1 です。"
+        },
+        {
+          "id": "pa3-06",
+          "title": "最小全域木（クラスカル法）",
+          "stage": 3,
+          "prompt": "頂点が n 個（番号は 1 から n）あり、辺が m 本あります。各辺は「a b c」の形で入力され、頂点 a と b を両方向に通れて、コストは c です。全部の頂点をつなぐ辺の選び方（木）のうち、コストの合計が最小のものを選び、その合計を表示してください。必ず全部つなげます。",
+          "starter": "# 辺をコストの軽い順に見て、輪を作らない辺だけ採用する\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n        return True\n\nn, m = map(int, input().split())\nedges = []\nfor _ in range(m):\n    a, b, c = map(int, input().split())\n    edges.append((c, a, b))\nedges.sort()\nuf = UnionFind(n + 1)\ntotal = 0\nfor c, a, b in edges:\n    if uf.unite(a, b):\n        total += c\nprint(total)",
+          "hints": [
+            "辺は (コスト, a, b) の順で組にすると、sort がコスト順になります。",
+            "unite が True（実際に合体した）を返した辺だけが採用です。"
+          ],
+          "tests": [
+            {
+              "input": "4 5\n1 2 1\n2 3 2\n1 3 5\n3 4 1\n2 4 6",
+              "output": "4",
+              "public": true
+            },
+            {
+              "input": "3 3\n1 2 3\n2 3 4\n1 3 10",
+              "output": "7",
+              "public": false
+            },
+            {
+              "input": "2 1\n1 2 9",
+              "output": "9",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：クラスカル法です。辺をコストの軽い順に並べ、「両端がまだ別のグループ」の辺だけを採用します。採用した辺は輪を作らず、全部で n - 1 本になり、合計が最小になります。\n\nコードを1行ずつ読む：\n1〜21行目：UnionFind クラスです（unite は合体の成否を返します）。\n22〜26行目：辺を (コスト, a, b) の組で受け取ります。\n27行目：コストの軽い順に並べ替えます。\n28〜31行目：軽い順に見て、合体できた辺のコストを合計に足します。\n32行目：合計を表示します。\n\n辺 (1, 2, 1)、(3, 4, 1)、(2, 3, 2) が採用されて、合計は 4 です。重い辺 (1, 3, 5) と (2, 4, 6) は、採用時点で既につながっているので使われません。\n\nつまずきやすいところ：辺の組の順番です。(a, b, コスト) のまま sort すると、a の順になってしまいます。(コスト, a, b) と置くのが、クラスカル法の実装のコツです。\n\n確かめ方：採用される辺は必ず n - 1 本です。"
+        },
+        {
+          "id": "pa3-07",
+          "title": "島の合体シミュレーション",
+          "stage": 3,
+          "prompt": "h 行 w 列のグリッドがあり、最初は全部海です。続く q 行に、マスの位置「i j」（0 から数えます）が入力され、その順番にマスが陸になります。陸になったマスの、上下左右に陸があれば同じ島としてつながります。各マスが陸になるたびに、その時点での島の数を1行ずつ表示してください。同じマスは2回入力されません。",
+          "starter": "# マスを番号に直し、有効化のたびに「+ 1、合体するたびに - 1」で数える\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n        return True\n\nh, w = map(int, input().split())\nq = int(input())\nuf = UnionFind(h * w)\nactive = [[False] * w for _ in range(h)]\nislands = 0\nfor _ in range(q):\n    i, j = map(int, input().split())\n    active[i][j] = True\n    islands += 1\n    me = i * w + j\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and active[ni][nj]:\n            if uf.unite(me, ni * w + nj):\n                islands -= 1\n    print(islands)",
+          "hints": [
+            "マス (i, j) の番号は i * w + j です。",
+            "島の数は「有効化で + 1、合体成功で - 1」です。"
+          ],
+          "tests": [
+            {
+              "input": "2 3\n3\n0 0\n0 2\n0 1",
+              "output": "1\n2\n1",
+              "public": true
+            },
+            {
+              "input": "1 1\n1\n0 0",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "2 2\n2\n0 0\n1 1",
+              "output": "1\n2",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：レッスンで見た「島の合体」です。マスを1次元の番号（i * w + j）に直して Union-Find で管理します。新しい陸は、まず島を1つ増やし、有効な隣と合体できるたびに島を1つ減らします。\n\nコードを1行ずつ読む：\n1〜21行目：UnionFind クラスです。\n22〜24行目：大きさとクエリ数を受け取ります。\n25〜26行目：Union-Find と有効化の表を用意します。\n27〜37行目：マスを順に有効化します。有効化で島 + 1、上下左右の有効な隣について、合体できたら島 - 1 です。その時点の島の数を表示します。\n\n(0, 0) の次に (0, 2) が陸になると島は2つ、最後に (0, 1) が陸になると両方がつながって島は1つです。\n\nつまずきやすいところ：斜めのマスはつながりません（上下左右だけです）。また、合体の判定は「隣が有効か」と「実際に合体したか」の両方が必要です。片方でも欠けると、島の数がずれます。\n\n確かめ方：最初のマスが陸になった時点では、島は必ず 1 です。"
+        },
+        {
+          "id": "pa3-08",
+          "title": "等式と不等式の矛盾判定",
+          "stage": 3,
+          "prompt": "変数が n 個（番号は 1 から n）あります。続く m 行に、条件が「t a b」の形で入力されます。t = 0 は「a と b は等しい」、t = 1 は「a と b は等しくない」という条件です。全部の条件を同時に満たす割り当てが存在するかどうかを判定し、存在すれば Yes、しなければ No と表示してください。",
+          "starter": "# 等式を全部つないでから、不等式が「同じグループの中」にないか確認する\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n    def same(self, a, b):\n        return self.find(a) == self.find(b)\n\nn, m = map(int, input().split())\nuf = UnionFind(n + 1)\nneqs = []\nfor _ in range(m):\n    t, a, b = map(int, input().split())\n    if t == 0:\n        uf.unite(a, b)\n    else:\n        neqs.append((a, b))\nans = \"Yes\"\nfor a, b in neqs:\n    if uf.same(a, b):\n        ans = \"No\"\nprint(ans)",
+          "hints": [
+            "不等式は、等式を全部処理したあとでないと判定できません。先に集めておきます。",
+            "矛盾は「等しくなければならない2つが、等しくないと指定されている」ときに起きます。"
+          ],
+          "tests": [
+            {
+              "input": "3 3\n0 1 2\n0 2 3\n1 1 3",
+              "output": "No",
+              "public": true
+            },
+            {
+              "input": "3 2\n0 1 2\n1 2 3",
+              "output": "Yes",
+              "public": false
+            },
+            {
+              "input": "2 1\n1 1 1",
+              "output": "No",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：等式は「同じグループにする」ことと同じです。全部の等式で合体させたあと、不等式のペアが同じグループに入っていたら矛盾です。処理の順番が肝心で、不等式を先に判定すると、まだ合体していない等式を見落とします。\n\nコードを1行ずつ読む：\n1〜22行目：UnionFind クラスです。\n23〜30行目：条件を読み、等式はその場で合体し、不等式はリストに集めておきます。\n31〜34行目：全部の等式が終わったあと、不等式を1つずつ確認します。同じグループのペアがあれば矛盾（No）です。\n35行目：答えを表示します。\n\n「1 = 2」「2 = 3」「1 != 3」の条件では、1 と 3 は等式でつながっているのに、不等式がそれを否定するので矛盾（No）です。「a != a」（自分自身との不等式）も、常に矛盾です。\n\nつまずきやすいところ：入力の順番通りに判定してしまうことです。条件は「全部同時に」成り立つかが問題なので、等式を先に全部処理します。この「順番を入れ替えて処理する」発想は、オフライン処理の基本です。\n\n確かめ方：等式だけの条件なら、必ず Yes です。"
+        },
+        {
+          "id": "pa3-09",
+          "title": "重み付き Union-Find（差の問い合わせ）",
+          "stage": 3,
+          "prompt": "変数が n 個（番号は 1 から n）あり、各変数は整数値を持ちます。続く q 行にクエリが入力されます。「0 a b w」は「値[b] - 値[a] = w」という情報の追加、「1 a b」は「値[b] - 値[a]」の問い合わせで、分かればその値を、分からなければ ? と1行ずつ表示してください。情報に矛盾はありません。",
+          "starter": "# 各要素に「根との差」を持たせ、find のときに累積する\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass WeightedUnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n        self.diff = [0] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        r = self.find(self.par[x])\n        self.diff[x] += self.diff[self.par[x]]\n        self.par[x] = r\n        return self.par[x]\n    def weight(self, x):\n        self.find(x)\n        return self.diff[x]\n    def unite(self, a, b, w):\n        wa = self.weight(a)\n        wb = self.weight(b)\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return\n        self.par[ra] = rb\n        self.diff[ra] = wb - wa - w\n        self.size[rb] += self.size[ra]\n    def same(self, a, b):\n        return self.find(a) == self.find(b)\n\nn, q = map(int, input().split())\nuf = WeightedUnionFind(n + 1)\nfor _ in range(q):\n    query = list(map(int, input().split()))\n    if query[0] == 0:\n        _, a, b, w = query\n        uf.unite(a, b, w)\n    else:\n        _, a, b = query\n        if uf.same(a, b):\n            print(uf.weight(b) - uf.weight(a))\n        else:\n            print('?')\n",
+          "hints": [
+            "diff[x] は「値[x] - 値[根]」です。find のときに、親の diff を足して累積します。",
+            "unite では、a の根を b の根の下に付け、根同士の差を「wb - wa - w」と置くと条件を満たします。"
+          ],
+          "tests": [
+            {
+              "input": "3 4\n0 1 2 5\n0 2 3 3\n1 1 3\n1 1 1",
+              "output": "8\n0",
+              "public": true
+            },
+            {
+              "input": "2 1\n1 1 2",
+              "output": "?",
+              "public": false
+            },
+            {
+              "input": "4 5\n0 1 2 5\n0 3 4 7\n1 1 2\n1 3 4\n1 1 4",
+              "output": "5\n7\n?",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：レッスンで見た重み付き Union-Find です。各要素に「根との差（diff）」を持たせます。find のときに親の diff を足し込んでいくと、diff[x] が「値[x] - 値[根]」にそろいます。同じグループの a, b については、値[b] - 値[a] = diff[b] - diff[a] で答えられます。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3〜8行目：クラスの初期化です。diff は「親との差」で、最初は全部 0 です。\n9〜14行目：find です。根をたどりながら、diff[x] に親の diff を足して「根との差」に直し、親を根に付け替えます。\n15〜17行目：weight は「根との差」を返します。\n18〜26行目：unite です。a の根 ra を b の根 rb の下に付けます。diff[ra]（= 値[ra] - 値[rb]）は、条件「値[b] - 値[a] = w」と、値[a] = wa + 値[ra]、値[b] = wb + 値[rb] の関係から、wb - wa - w と決まります。\n27〜28行目：same は根の一致です。\n29〜39行目：クエリを処理します。情報の追加は unite、問い合わせは同じグループなら diff の差、違うなら ? です。\n\n値[2] - 値[1] = 5、値[3] - 値[2] = 3 の情報からは、値[3] - 値[1] = 8 が導けます。\n\nつまずきやすいところ：符号の向きです。diff の定義（値[x] - 値[根]）と、unite の式の符号はセットで決まります。小さい例（2要素に差を1つ入れて問い合わせる）で符号を確認するのが確実です。また、weight を呼ぶ前に find で累積が済んでいることが前提です。\n\n確かめ方：自分自身への問い合わせ（a = b）は、必ず 0 です。"
+        },
+        {
+          "id": "pa3-10",
+          "title": "全部つなげるか（最小全域木の判定つき）",
+          "stage": 3,
+          "prompt": "頂点が n 個（番号は 1 から n）あり、辺が m 本あります。各辺は「a b c」の形で入力され、頂点 a と b を両方向に通れて、コストは c です。全部の頂点をつなぐ最小のコストの合計を表示してください。どうやっても全部つながらない場合は -1 と表示してください。頂点が1つの場合は 0 と表示してください。",
+          "starter": "# 採用できた辺の本数を数え、n - 1 本に届くかで判定する\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\n\nclass UnionFind:\n    def __init__(self, n):\n        self.par = list(range(n))\n        self.size = [1] * n\n    def find(self, x):\n        if self.par[x] == x:\n            return x\n        self.par[x] = self.find(self.par[x])\n        return self.par[x]\n    def unite(self, a, b):\n        ra = self.find(a)\n        rb = self.find(b)\n        if ra == rb:\n            return False\n        if self.size[ra] > self.size[rb]:\n            ra, rb = rb, ra\n        self.par[ra] = rb\n        self.size[rb] += self.size[ra]\n        return True\n\nn, m = map(int, input().split())\nedges = []\nfor _ in range(m):\n    a, b, c = map(int, input().split())\n    edges.append((c, a, b))\nedges.sort()\nuf = UnionFind(n + 1)\ntotal = 0\nused = 0\nfor c, a, b in edges:\n    if uf.unite(a, b):\n        total += c\n        used += 1\nprint(total if used == n - 1 else -1)",
+          "hints": [
+            "木は辺がちょうど n - 1 本です。採用数がそれに届かなければ、つながっていません。",
+            "n = 1 のときは、辺が 0 本でも条件を満たします。"
+          ],
+          "tests": [
+            {
+              "input": "4 5\n1 2 1\n2 3 2\n1 3 5\n3 4 1\n2 4 6",
+              "output": "4",
+              "public": true
+            },
+            {
+              "input": "4 2\n1 2 1\n3 4 1",
+              "output": "-1",
+              "public": false
+            },
+            {
+              "input": "1 0",
+              "output": "0",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：pa3-06 のクラスカル法に、「全部つながったか」の判定を加えます。採用できた辺の数が n - 1 本なら木が完成していて、合計が答えです。届かなければ、グラフ自体がバラバラなので -1 です。\n\nコードを1行ずつ読む：\n1〜21行目：UnionFind クラスです。\n22〜27行目：辺を受け取り、コスト順に並べます。\n28〜33行目：クラスカル法の本体です。採用した辺の数も数えます。\n34行目：採用数が n - 1 本なら合計、そうでなければ -1 を表示します。\n\nn = 1 の場合、必要な辺は 0 本なので、used = 0 = n - 1 となり、答えは 0 です。\n\nつまずきやすいところ：判定の方法です。「合計が 0 かどうか」では判定できません（コスト 0 の辺もあります）。辺の本数で判定するのが確実です。また、m 本全部を見終わる前に n - 1 本に達したら、そこで打ち切っても答えは変わりません。\n\n確かめ方：辺が2つのグループに分かれている入力では、必ず -1 です。"
+        }
+      ]
     }
   ]
 }
