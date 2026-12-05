@@ -8823,6 +8823,374 @@
           "explanation": "考え方：dp[i][j] を「そのマスまで来るコストの合計の最小」と決めます。そのマスに来る方法は「上から」と「左から」の2つだけなので、安い方に今のマスのコストを足したものが dp[i][j] です。pb3-03（経路数）の「足し算」が「min + 足し算」に変わった形です。\n\nコードを1行ずつ読む：\n1行目：h, w を受け取ります。\n2行目：表を読み込みます。\n3行目：dp の表を作ります。\n4〜5行目：マスを左上から順に見ます。\n6〜7行目：左上のマスは、そのマスのコストそのものです。\n8〜9行目：一番上の行は、左からしか来られないので、左の dp にコストを足します。\n10〜11行目：一番左の列は、上からしか来られないので、上の dp にコストを足します。\n12〜13行目：それ以外は、上と左の安い方にコストを足します。\n14行目：右下の値を表示します。\n\n表 1 3 1 / 1 5 1 / 4 2 1 では、右→右→下→下の経路 1 + 3 + 1 + 1 + 1 = 7 が最小です。\n\nつまずきやすいところ：端の行と列の扱いです。上も左もないマス、上だけ・左だけのマスを分けて書くか、dp の周りに「無限大」の番兵を置く方法があります。また、pb3-03 と違い、ここでは行き方の「数」ではなく「合計の最小」なので、遷移は足し算ではなく min です。\n\n確かめ方：1行だけの表（1 3 列）では、経路は1つしかないので、答えは全部の合計です。"
         }
       ]
+    },
+    {
+      "category": "practice-basic",
+      "id": "pb4",
+      "title": "実践・基礎テーマ4：BFS / DFS 入門",
+      "subtitle": "グラフをたどる2つの方法と、最短距離・つながりの数え方（AtCoder 茶〜緑 400〜1199相当・ABC B安定・C挑戦）",
+      "lesson": {
+        "intro": "このテーマでは「グラフ」を扱います。グラフとは、点（頂点）と、それをつなぐ線（辺）の集まりです。駅と路線、友達関係、グリッドのマスと隣り合い——「つながり」を表すものは全部グラフです。\n\nグラフをたどる基本の方法が2つあります。DFS（深さ優先探索：Depth-First Search）と BFS（幅優先探索：Breadth-First Search）です。DFS は「行けるところまで進んで、行き止まったら戻る」、BFS は「近いところから順に広げていく」方法です。\n\n新しい用語を定義します。「隣接リスト」は、各頂点について「直接つながっている頂点のリスト」を持つ、グラフの持ち方です。「訪問済み」は、もう調べた頂点に付ける印です。「キュー」は、先に入れたものから取り出す待ち行列の仕組みで、BFS で使います（Python では collections の deque を使います）。「連結成分」は、つながっている頂点の集まり（かたまり）のことです。\n\nこの2つの探索は、実践・応用のグラフ問題（最短路、Union-Find など）全ての土台です。",
+        "worked": {
+          "title": "グリッドの最短距離を BFS で出す",
+          "code": "from collections import deque\ngrid = [\"S..\", \"##.\", \"..G\"]\nh = 3\nw = 3\ndist = [[-1] * w for _ in range(h)]\ndist[0][0] = 0\nq = deque()\nq.append((0, 0))\nwhile q:\n    i, j = q.popleft()\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] != \"#\" and dist[ni][nj] == -1:\n            dist[ni][nj] = dist[i][j] + 1\n            q.append((ni, nj))\nprint(dist[2][2])",
+          "explain": "完成例を追います。グリッドは S.. / ##. / ..G で、壁（#）を通れません。dist は「スタートからの最短距離」で、まだ行っていないマスは -1 です。\n\n・スタート (0, 0) の dist を 0 にして、キューに入れます。\n・(0, 0) を取り出す：右の (0, 1) に距離 1 を付けてキューへ。\n・(0, 1) を取り出す：右の (0, 2) に距離 2 を付けてキューへ。\n・(0, 2) を取り出す：下の (1, 2) に距離 3 を付けてキューへ。\n・(1, 2) を取り出す：下の (2, 2) に距離 4 を付けてキューへ。ここがゴールです。\n・`print(dist[2][2])`：4 と表示されます。\n\nBFS は「距離の小さいマスから順に」処理するので、初めてゴールに着いたときの距離が、必ず最短です。これが BFS の一番大事な性質です。"
+        },
+        "sections": [
+          {
+            "h": "グラフの持ち方：隣接リスト",
+            "body": "グラフをプログラムで扱うには、「各頂点から、どの頂点へ行けるか」を持ちます。その持ち方が隣接リストです。頂点 i の隣の頂点のリストを graph[i] とします。\n\n下のコードを1行ずつ読みます。頂点は 0〜3 の4つ、辺は 0-1、0-2、2-3 です（辺は両方向に通れます）。\n1行目 `n = 4`：頂点の数です。\n2行目 `graph = [[] for _ in range(n)]`：空のリストを n 個用意します。\n3行目 `edges = [(0, 1), (0, 2), (2, 3)]`：辺の集まりです。\n4行目 `for a, b in edges:`：辺を1つずつ見ます。\n5行目 `graph[a].append(b)` と 6行目 `graph[b].append(a)`：両方向に登録します（無向グラフ＝両方向に通れるグラフ、の場合です）。\n7行目 `print(graph[0])`：[1, 2] と表示されます。頂点 0 の隣は 1 と 2 です。\n\nこのアプリの問題では、頂点の番号を問題文に合わせて 1 から数える場合があります。そのときは graph の大きさを n + 1 にして、番号をそのまま使う書き方にします。",
+            "code": "n = 4\ngraph = [[] for _ in range(n)]\nedges = [(0, 1), (0, 2), (2, 3)]\nfor a, b in edges:\n    graph[a].append(b)\n    graph[b].append(a)\nprint(graph[0])",
+            "fail": "無向グラフで片方向だけ登録すると、「行けるはずなのに行けない」バグになります。辺の登録は a→b と b→a の両方です（方向が決まっている有向グラフは別で、その場合は片方向だけ登録します）。問題文で「両方向に通れるか」を確認しましょう。"
+          },
+          {
+            "h": "DFS：行けるところまで進んで、戻る",
+            "body": "DFS（深さ優先探索）は、「1つの道を、行けるところまで進み、行き止まったら分かれ道まで戻って、別の道を試す」探索です。迷路で右手を壁に当てて進むようなイメージです。再帰（関数が自分を呼ぶこと）で書くのが自然です。\n\n下のコードを1行ずつ読みます。グラフは節1と同じです。\n1行目 `import sys` と 2行目 `sys.setrecursionlimit(10**6)`：再帰の深さの上限を広げます（大きなグラフでも止まらないようにする決まり文句です）。\n3行目 `graph = [[1, 2], [0], [0, 3], [2]]`：隣接リストです。\n4行目 `seen = [False] * 4`：訪問済みの印です。\n5行目 `def dfs(v):`：頂点 v から探索する関数です。\n6行目 `seen[v] = True`：まず自分に印を付けます。\n7行目 `for nxt in graph[v]:`：隣の頂点を全部見ます。\n8行目 `if not seen[nxt]: dfs(nxt)`：まだ行っていない隣があれば、そこから先を探索します。\n9行目 `dfs(0)`：頂点 0 から始めます。探索の順番は 0 → 1 →（戻る）→ 2 → 3 です。\n10行目 `print(seen)`：[True, True, True, True] となり、全部たどれたことが分かります。",
+            "code": "import sys\nsys.setrecursionlimit(10**6)\ngraph = [[1, 2], [0], [0, 3], [2]]\nseen = [False] * 4\ndef dfs(v):\n    seen[v] = True\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            dfs(nxt)\ndfs(0)\nprint(seen)",
+            "fail": "訪問済みの印を付け忘れると、行ったり来たりを繰り返して無限ループ（再帰が止まらずエラー）になります。印は「関数に入った瞬間」に付けるのが鉄則です。「隣を見に行く直前」ではありません。"
+          },
+          {
+            "h": "BFS：近いところから順に広げる",
+            "body": "BFS（幅優先探索）は、「スタートから距離 1 の頂点を全部、次に距離 2 の頂点を全部、…」と、水の波紋のように広げる探索です。道具はキュー（先に入れたものから取り出す）です。\n\n下のコードを1行ずつ読みます。グラフは節1・2と同じで、スタートは頂点 0 です。\n1行目 `from collections import deque`：キューを取り込みます。\n2行目 `graph = [[1, 2], [0], [0, 3], [2]]`：隣接リストです。\n3行目 `dist = [-1] * 4`：距離のリストで、-1 は「まだ行っていない」です。\n4行目 `dist[0] = 0` と 5行目 `q = deque([0])`：スタートの距離を 0 にして、キューに入れます。\n6行目 `while q:`：キューが空になるまで繰り返します。\n7行目 `v = q.popleft()`：一番古く入れた頂点を取り出します。\n8〜10行目：隣の頂点で、まだ距離が付いていないものに「今の距離 + 1」を付けて、キューに入れます。\n11行目 `print(dist)`：[0, 1, 1, 2] と表示されます。頂点 3 は 0 → 2 → 3 とたどるので距離 2 です。\n\nキューのおかげで、距離の小さい順に処理できます。だから BFS で付けた距離は必ず最短距離です。",
+            "code": "from collections import deque\ngraph = [[1, 2], [0], [0, 3], [2]]\ndist = [-1] * 4\ndist[0] = 0\nq = deque([0])\nwhile q:\n    v = q.popleft()\n    for nxt in graph[v]:\n        if dist[nxt] == -1:\n            dist[nxt] = dist[v] + 1\n            q.append(nxt)\nprint(dist)",
+            "fail": "キューに入れるタイミングが大事です。距離（訪問済みの印）は「キューから取り出したとき」ではなく「キューに入れるとき」に付けます。取り出したときに付けると、同じ頂点が何回もキューに入って、間違った距離になったり遅くなったりします。"
+          },
+          {
+            "h": "連結成分：つながりのかたまりを数える",
+            "body": "「つながっている頂点のかたまり（連結成分）」の数を数えるには、まだ見ていない頂点を1つ見つけて、そこから DFS か BFS でたどれる範囲全部に印を付け、「かたまりが1つ増えた」と数える、を繰り返します。\n\n下のコードを1行ずつ読みます。頂点は5つ、辺は 0-1 と 2-3 だけです。\n1行目 `graph = [[1], [0], [3], [2], []]`：隣接リストです。頂点 4 は孤立しています。\n2行目 `seen = [False] * 5` と 3行目 `count = 0`：印とかたまりの数です。\n4行目 `for start in range(5):`：全部の頂点を順に確認します。\n5行目 `if seen[start]: continue`：もう印が付いていれば飛ばします。\n6行目 `count += 1`：新しいかたまりが見つかりました。\n7〜13行目：そこから DFS（ここではリストをスタックとして使う書き方）でたどれる範囲全部に印を付けます。\n14行目 `print(count)`：かたまりは {0, 1}、{2, 3}、{4} の3つなので 3 と表示されます。\n\nグリッドの「島の数」も同じ考え方です。マスを頂点、隣り合いを辺と思えば、島 = 連結成分です。",
+            "code": "graph = [[1], [0], [3], [2], []]\nseen = [False] * 5\ncount = 0\nfor start in range(5):\n    if seen[start]:\n        continue\n    count += 1\n    stack = [start]\n    seen[start] = True\n    while stack:\n        v = stack.pop()\n        for nxt in graph[v]:\n            if not seen[nxt]:\n                seen[nxt] = True\n                stack.append(nxt)\nprint(count)",
+            "fail": "「新しいかたまり」を数えるのは、印の付いていない頂点を見つけたときだけです。全頂点のループで毎回 count を増やすと、頂点の数そのものになってしまいます。また、たどる処理を忘れて印だけ付けると、同じかたまりを何回も数えます。"
+          },
+          {
+            "h": "木の探索：深さを測る",
+            "body": "木（き）は、辺の数が「頂点の数 - 1」で、全体がつながっているグラフです。木には「根（ね）」を決めると、親子関係ができます。根からの距離（辺の数）が、その頂点の「深さ」です。\n\n下のコードを1行ずつ読みます。根は頂点 0 で、辺は 0-1、1-2、1-3 です。\n1行目 `graph = [[1], [0, 2, 3], [1], [1]]`：隣接リストです。\n2行目 `depth = [-1] * 4` と 3行目 `depth[0] = 0`：根の深さは 0 です。\n4行目 `stack = [0]`：DFS のためのリストです。\n5行目 `while stack:`：空になるまで繰り返します。\n6行目 `v = stack.pop()`：頂点を1つ取り出します。\n7〜10行目：隣の頂点で、まだ深さが付いていないものに「今の深さ + 1」を付けて、スタックに入れます。\n11行目 `print(max(depth))`：一番深い頂点（2 と 3）の深さ 2 が表示されます。\n\n木では「親に戻らない」ことさえ守れば、DFS でも BFS でも深さは正しく付きます（木には近道がないため）。",
+            "code": "graph = [[1], [0, 2, 3], [1], [1]]\ndepth = [-1] * 4\ndepth[0] = 0\nstack = [0]\nwhile stack:\n    v = stack.pop()\n    for nxt in graph[v]:\n        if depth[nxt] == -1:\n            depth[nxt] = depth[v] + 1\n            stack.append(nxt)\nprint(max(depth))",
+            "fail": "木で深さを測るとき、根の選び方で答えが変わります。問題文で「頂点 1 を根とする」と決められているかを確認しましょう。また、深さの数え方は「辺の数」です（頂点の数ではありません）。根の深さは 0 です。"
+          }
+        ]
+      },
+      "problems": [
+        {
+          "id": "pb4-01",
+          "title": "グリッドの最短距離（BFS）",
+          "stage": 1,
+          "prompt": "h 行 w 列のグリッドが入力されます。各マスは S（スタート）、G（ゴール）、#（壁）、.（空きマス）のどれかです。上下左右に1マスずつ移動でき、壁には入れません。スタートからゴールまでの最短の移動回数を表示してください。必ずたどり着けることが保証されます。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "from collections import deque\nh, w = map(int, input().split())\ngrid = [input() for _ in range(h)]\ndist = [[-1] * w for _ in range(h)]\nq = deque()\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"S\":\n            dist[i][j] = 0\n            q.append((i, j))\nwhile q:\n    i, j = q.popleft()\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] != \"#\" and dist[ni][nj] == -1:\n            dist[ni][nj] = ???\n            q.append((ni, nj))\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"G\":\n            print(dist[i][j])\n",
+          "solution": "from collections import deque\nh, w = map(int, input().split())\ngrid = [input() for _ in range(h)]\ndist = [[-1] * w for _ in range(h)]\nq = deque()\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"S\":\n            dist[i][j] = 0\n            q.append((i, j))\nwhile q:\n    i, j = q.popleft()\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] != \"#\" and dist[ni][nj] == -1:\n            dist[ni][nj] = dist[i][j] + 1\n            q.append((ni, nj))\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"G\":\n            print(dist[i][j])",
+          "hints": [
+            "隣のマスの距離は、今のマスの距離 + 1 です。",
+            "距離は「キューに入れるとき」に付けます。"
+          ],
+          "tests": [
+            {
+              "input": "3 5\nS...#\n##.#.\n....G",
+              "output": "6",
+              "public": true
+            },
+            {
+              "input": "1 3\nS.G",
+              "output": "2",
+              "public": false
+            },
+            {
+              "input": "2 2\nS.\n.G",
+              "output": "2",
+              "public": false
+            },
+            {
+              "input": "3 3\nS#.\n.#.\n..G",
+              "output": "4",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：グリッドの最短距離は BFS の仕事です。スタートから「距離の小さいマス順」に広げていくと、ゴールに初めて着いたときの距離が最短です。dist に距離を記録し、-1 を「まだ行っていない」の印にします。\n\nコードを1行ずつ読む：\n1行目：deque を取り込みます。\n2〜3行目：大きさとグリッドを受け取ります。\n4行目：dist を全部 -1 で作ります。\n5〜9行目：S を探して、距離 0 を付けてキューに入れます。\n10行目 `while q:`：キューが空になるまで繰り返します。\n11行目：キューから一番古いマスを取り出します。\n12行目：上下左右の4方向を順に試します。\n13行目：隣のマスが「範囲内」「壁でない」「まだ行っていない」の全部を満たすか確認します。\n14〜15行目：隣の距離を「今の距離 + 1」にして、キューに入れます。\n16〜18行目：G のマスの距離を表示します。\n\n入力 S...# / ##.#. / ....G では、右→右→下→下→右→右と6回で着くのが最短で、答えは 6 です。\n\nつまずきやすいところ：距離を付けるタイミングです。「キューから取り出したとき」ではなく「キューに入れるとき」に付けないと、同じマスが何回も入ってしまいます。また、範囲外チェック（0 <= ni < h など）を忘れると、端のマスでエラーになります。\n\n確かめ方：1行だけのグリッド（S.G）なら答えは 2 です。"
+        },
+        {
+          "id": "pb4-02",
+          "title": "島の数",
+          "stage": 1,
+          "prompt": "h 行 w 列のグリッドが入力されます。各マスは #（陸）か .（海）です。上下左右につながっている陸を1つの島と数えるとき、島の数を表示してください。\nコードの `???` の部分を直して完成させてください。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\nh, w = map(int, input().split())\ngrid = [list(input()) for _ in range(h)]\n\ndef dfs(i, j):\n    grid[i][j] = \".\"\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] == \"#\":\n            dfs(ni, nj)\n\ncount = 0\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"#\":\n            count += 1\n            ???\nprint(count)\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\nh, w = map(int, input().split())\ngrid = [list(input()) for _ in range(h)]\n\ndef dfs(i, j):\n    grid[i][j] = \".\"\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] == \"#\":\n            dfs(ni, nj)\n\ncount = 0\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"#\":\n            count += 1\n            dfs(i, j)\nprint(count)",
+          "hints": [
+            "まだ数えていない陸を見つけたら、島の数を1ふやして、その島全体を塗りつぶします。",
+            "塗りつぶしには dfs(i, j) を使います。"
+          ],
+          "tests": [
+            {
+              "input": "3 5\n##...\n##.#.\n...##",
+              "output": "2",
+              "public": true
+            },
+            {
+              "input": "1 1\n#",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "1 3\n...",
+              "output": "0",
+              "public": false
+            },
+            {
+              "input": "2 2\n#.\n.#",
+              "output": "2",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：島の数は「連結成分の数」です。まだ塗っていない陸を見つけたら「新しい島が1つ」と数え、DFS でその島全体を塗りつぶします（陸を海に変える）。斜めはつながっていないことに注意します。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3〜4行目：グリッドを受け取ります。list(input()) で1文字ずつ変えられる形にします。\n5行目 `def dfs(i, j):`：マス (i, j) から島を塗りつぶす関数です。\n6行目 `grid[i][j] = \".\"`：今のマスを海に変えます（訪問済みの印の代わりです）。\n7〜10行目：上下左右に陸があれば、そこも塗りつぶします。\n11行目〜：全部のマスを見て、陸が残っていれば「新しい島」として数え、dfs で塗りつぶします。\n最後：count を表示します。\n\n入力 ##... / ##.#. / ...## では、左上の島と右下の島で 2 です。右下の島は (1, 3) と (2, 3)、(2, 4) が上下左右でつながっています。\n\nつまずきやすいところ：斜めのつながりを数えてしまうことです。方向は上下左右の4つだけです。また、塗りつぶしを「島を見つけたとき」だけ始めるのがポイントで、マスごとに数えると陸のマスの数になってしまいます。\n\n確かめ方：陸が1マスだけなら 1、海だけなら 0 です。"
+        },
+        {
+          "id": "pb4-03",
+          "title": "つながっているか判定",
+          "stage": 2,
+          "prompt": "頂点が n 個（番号は 1 から n）あり、辺が m 本あります。各辺は両方向に通れます。辺のあとに、頂点 s と t が入力されます。s から t へ、辺をたどってたどり着けるかどうかを判定し、できれば Yes、できなければ No と表示してください。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\nn, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\ns, t = map(int, input().split())\nseen = [False] * (n + 1)\n\ndef dfs(v):\n    seen[v] = True\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            dfs(nxt)\n\ndfs(???)\nprint(\"Yes\" if seen[???] else \"No\")\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\nn, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\ns, t = map(int, input().split())\nseen = [False] * (n + 1)\n\ndef dfs(v):\n    seen[v] = True\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            dfs(nxt)\n\ndfs(s)\nprint(\"Yes\" if seen[t] else \"No\")",
+          "hints": [
+            "s から DFS を始めて、たどれる範囲全部に印を付けます。",
+            "最後に t に印が付いているかを見ます。"
+          ],
+          "tests": [
+            {
+              "input": "4 3\n1 2\n2 3\n3 4\n1 4",
+              "output": "Yes",
+              "public": true
+            },
+            {
+              "input": "4 2\n1 2\n3 4\n1 3",
+              "output": "No",
+              "public": false
+            },
+            {
+              "input": "2 0\n1 1",
+              "output": "Yes",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：s からたどれる範囲を DFS で全部調べ、t がその範囲に入っているかを見ます。頂点の番号が 1 からなので、隣接リストは n + 1 個作って番号をそのまま使います。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3行目：n, m を受け取ります。\n4行目 `graph = [[] for _ in range(n + 1)]`：番号 0 は使わないダミーです。\n5〜8行目：辺を両方向に登録します。\n9行目：s, t を受け取ります。\n10行目：訪問済みの印です。\n11〜15行目：dfs は、入った瞬間に印を付け、まだ行っていない隣へ進みます。\n16行目 `dfs(s)`：s から探索を始めます。\n17行目：t に印が付いていれば Yes です。\n\n入力が辺 1-2、3-4 で s = 1、t = 3 のとき、1 から行けるのは 2 だけなので No です。s と t が同じ頂点のときは、探索を始めた時点で印が付くので Yes になります。\n\nつまずきやすいところ：辺の登録を片方向だけにすることです。「両方向に通れる」問題では、必ず両方に登録します。また、番号を 1 から使う場合に graph の大きさを n ちょうどにすると、頂点 n の分が足りなくなります。\n\n確かめ方：辺が0本で s != t なら No、s == t なら Yes です。"
+        },
+        {
+          "id": "pb4-04",
+          "title": "DFS の訪問順",
+          "stage": 2,
+          "prompt": "頂点が n 個（番号は 1 から n）あり、辺が m 本あります。各辺は両方向に通れます。頂点 1 から DFS（深さ優先探索）を始め、隣の頂点は番号の小さい順に試すとき、頂点を訪問した順番を、空白で区切って1行で表示してください。頂点 1 からたどれる頂点だけを表示します。",
+          "starter": "import sys\nsys.setrecursionlimit(10**6)\nn, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\nfor v in range(1, n + 1):\n    graph[v].sort()\nseen = [False] * (n + 1)\norder = []\n\ndef dfs(v):\n    seen[v] = True\n    order.append(v)\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            ???\n\ndfs(1)\nprint(*order)\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\nn, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\nfor v in range(1, n + 1):\n    graph[v].sort()\nseen = [False] * (n + 1)\norder = []\n\ndef dfs(v):\n    seen[v] = True\n    order.append(v)\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            dfs(nxt)\n\ndfs(1)\nprint(*order)",
+          "hints": [
+            "隣を小さい順に試すには、先に各頂点の隣接リストを sort しておきます。",
+            "訪問した順番は、dfs に入った瞬間に記録します。"
+          ],
+          "tests": [
+            {
+              "input": "4 3\n1 2\n1 3\n3 4\n",
+              "output": "1 2 3 4",
+              "public": true
+            },
+            {
+              "input": "5 4\n1 3\n1 2\n2 4\n2 5\n",
+              "output": "1 2 4 5 3",
+              "public": false
+            },
+            {
+              "input": "3 2\n1 2\n2 3\n",
+              "output": "1 2 3",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：DFS の訪問順は、「隣をどの順に試すか」で決まります。隣接リストを先に小さい順に並べ替えておき、dfs に入った瞬間に頂点を記録すると、求める順番になります。DFS は「行けるところまで進む」ので、1 → 2 → 4 のように深く潜ってから戻ります。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3〜8行目：隣接リストを作ります。\n9〜10行目：各頂点の隣を小さい順に並べ替えます。\n11〜12行目：印と、順番を記録するリストです。\n13〜18行目：dfs は、印を付けて記録し、まだ行っていない隣へ進みます。\n19行目：頂点 1 から始めます。\n20行目：記録した順番を表示します。\n\n辺が 1-3、1-2、2-4、2-5 の入力では、1 の隣は [2, 3]（並べ替え後）なので、まず 2 へ進み、2 の隣の 4、5 を済ませてから、戻って 3 へ行きます。順番は「1 2 4 5 3」です。BFS（次の問題）との違いがよく分かる例です。\n\nつまずきやすいところ：順番を「dfs から戻るとき」に記録すると、違う順番（後順）になります。「訪問した順」は入った瞬間に記録します。また、隣接リストの並べ替えを忘れると、入力の順番に依存した順番になってしまいます。\n\n確かめ方：一直線のグラフ（1-2-3）なら、順番は「1 2 3」です。"
+        },
+        {
+          "id": "pb4-05",
+          "title": "BFS の訪問順",
+          "stage": 2,
+          "prompt": "頂点が n 個（番号は 1 から n）あり、辺が m 本あります。各辺は両方向に通れます。頂点 1 から BFS（幅優先探索）を始め、隣の頂点は番号の小さい順にキューに入れるとき、頂点を訪問した順番を、空白で区切って1行で表示してください。頂点 1 からたどれる頂点だけを表示します。",
+          "starter": "from collections import deque\nn, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\nfor v in range(1, n + 1):\n    graph[v].sort()\nseen = [False] * (n + 1)\norder = []\nq = deque()\nseen[1] = True\nq.append(1)\nwhile q:\n    v = q.popleft()\n    order.append(v)\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            seen[nxt] = True\n            q.append(???)\nprint(*order)\n",
+          "solution": "from collections import deque\nn, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\nfor v in range(1, n + 1):\n    graph[v].sort()\nseen = [False] * (n + 1)\norder = []\nq = deque()\nseen[1] = True\nq.append(1)\nwhile q:\n    v = q.popleft()\n    order.append(v)\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            seen[nxt] = True\n            q.append(nxt)\nprint(*order)",
+          "hints": [
+            "訪問の印は「キューに入れるとき」に付けます。",
+            "順番は「キューから取り出したとき」に記録します。"
+          ],
+          "tests": [
+            {
+              "input": "4 3\n1 2\n1 3\n3 4\n",
+              "output": "1 2 3 4",
+              "public": true
+            },
+            {
+              "input": "5 4\n1 3\n1 2\n2 4\n2 5\n",
+              "output": "1 2 3 4 5",
+              "public": false
+            },
+            {
+              "input": "4 3\n1 4\n4 2\n4 3\n",
+              "output": "1 4 2 3",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：BFS はキューを使い、近い頂点から順に処理します。隣を小さい順にキューに入れると、訪問順は「距離の順、同距離では番号の小さい順に近い」形になります。pb4-04 の DFS と同じ入力で比べると違いが分かります。\n\nコードを1行ずつ読む：\n1行目：deque を取り込みます。\n2〜8行目：隣接リストを作ります。\n9〜10行目：各頂点の隣を小さい順に並べ替えます。\n11〜13行目：印と順番のリストと、キューを用意します。\n14〜15行目：頂点 1 に印を付けてキューに入れます。\n16行目 `while q:`：キューが空になるまで繰り返します。\n17〜18行目：キューから取り出して、順番に記録します。\n19〜22行目：まだ印のない隣に印を付けて、キューに入れます。\n23行目：順番を表示します。\n\n辺が 1-3、1-2、2-4、2-5 の入力では、BFS の順番は「1 2 3 4 5」です。DFS の「1 2 4 5 3」と比べてください。1 の隣（2 と 3）を先に全部処理してから、深い方（4 と 5）へ進むのが BFS です。\n\nつまずきやすいところ：印を「取り出したとき」に付けると、同じ頂点が複数回キューに入ります。印は「入れるとき」です。また、順番の記録は「取り出したとき」です。この2つのタイミングの違いが BFS の要点です。\n\n確かめ方：一直線のグラフなら、DFS と同じ「1 2 3」になります。"
+        },
+        {
+          "id": "pb4-06",
+          "title": "到達できるマスの数",
+          "stage": 3,
+          "prompt": "h 行 w 列のグリッドが入力されます。各マスは S（スタート、1つだけ）、#（壁）、.（空きマス）のどれかです。上下左右に移動でき、壁には入れません。スタートから到達できるマスの数（スタートのマスも含む）を表示してください。",
+          "starter": "# BFS か DFS で到達できる範囲全部に印を付けて、印の数を数えよう\n",
+          "solution": "from collections import deque\nh, w = map(int, input().split())\ngrid = [input() for _ in range(h)]\nseen = [[False] * w for _ in range(h)]\nq = deque()\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"S\":\n            seen[i][j] = True\n            q.append((i, j))\nwhile q:\n    i, j = q.popleft()\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] != \"#\" and not seen[ni][nj]:\n            seen[ni][nj] = True\n            q.append((ni, nj))\nans = 0\nfor i in range(h):\n    for j in range(w):\n        if seen[i][j]:\n            ans += 1\nprint(ans)",
+          "hints": [
+            "距離は不要です。「行けるかどうか」の印だけで十分です。",
+            "最後に、印の付いたマスを数えます。"
+          ],
+          "tests": [
+            {
+              "input": "3 5\nS...#\n##.#.\n....G",
+              "output": "11",
+              "public": true
+            },
+            {
+              "input": "3 3\nS#.\n###\n...",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "1 4\nS...",
+              "output": "4",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：ゴールがあるかどうかは関係なく、「スタートから行ける範囲」を全部調べます。BFS でも DFS でもよく、行けたマスに印を付けて、最後に印の数を数えます。pb4-01 と違い、距離は記録しません。\n\nコードを1行ずつ読む：\n1行目：deque を取り込みます。\n2〜3行目：グリッドを受け取ります。\n4行目：印の表を作ります。\n5〜9行目：S を探して印を付け、キューに入れます。\n10〜16行目：キューからマスを取り出し、まだ行っていない空きマスに印を付けてキューに入れます。\n17〜21行目：印の付いたマスを数えて表示します。\n\n1つ目のテストでは、グリッドに G という文字が混ざっていますが、この問題では G も「空きマスと同じ、通れるマス」として扱います（壁でなければ通れます）。通れるマスは全部つながっているので、答えは壁以外のマスの数 11 です。\n\nつまずきやすいところ：スタートのマスを数え忘れることです。「スタートも含む」と問題文にあるので、印は S にも付けます。また、壁に囲まれた空きマスは数えません（2つ目のテストでは、到達できるのは S だけなので 1 です）。\n\n確かめ方：壁がないグリッドなら、答えは h × w です。"
+        },
+        {
+          "id": "pb4-07",
+          "title": "連結成分の個数",
+          "stage": 3,
+          "prompt": "頂点が n 個（番号は 1 から n）あり、辺が m 本あります。各辺は両方向に通れます。つながっている頂点のかたまり（連結成分）の数を表示してください。",
+          "starter": "# 印のない頂点を見つけるたびに「かたまり + 1」、そこからたどれる範囲全部に印を付ける\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\nn, m = map(int, input().split())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(m):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\nseen = [False] * (n + 1)\n\ndef dfs(v):\n    seen[v] = True\n    for nxt in graph[v]:\n        if not seen[nxt]:\n            dfs(nxt)\n\ncount = 0\nfor v in range(1, n + 1):\n    if not seen[v]:\n        count += 1\n        dfs(v)\nprint(count)",
+          "hints": [
+            "孤立した頂点（辺がない頂点）も、1つのかたまりとして数えます。",
+            "数えるのは「印のない頂点を見つけたとき」だけです。"
+          ],
+          "tests": [
+            {
+              "input": "5 2\n1 2\n3 4",
+              "output": "3",
+              "public": true
+            },
+            {
+              "input": "3 3\n1 2\n2 3\n1 3",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "4 0",
+              "output": "4",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：pb4-02（島の数）のグラフ版です。印の付いていない頂点を見つけたら「新しいかたまり」として1つ数え、そこから DFS でたどれる範囲全部に印を付けます。これを全部の頂点について繰り返します。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3〜8行目：隣接リストを作ります。\n9行目：印のリストです。\n10〜14行目：dfs は、たどれる範囲全部に印を付けます。\n15行目：かたまりの数を 0 から始めます。\n16〜19行目：全部の頂点を順に見て、印がなければ数えて、dfs で印を付けます。\n20行目：count を表示します。\n\n辺が 1-2 と 3-4 だけの入力では、かたまりは {1, 2}、{3, 4}、{5} の3つです。頂点 5 のように辺がない頂点も、1つのかたまりです。\n\nつまずきやすいところ：頂点のループで毎回数えてしまうことです。数えるのは「印がなかったとき」だけです。また、dfs を呼ぶ前に count を増やす順番を守りましょう（増やし忘れ・数えすぎの両方を防げます）。\n\n確かめ方：辺が0本なら、答えは n（全部バラバラ）です。全部つながっていれば 1 です。"
+        },
+        {
+          "id": "pb4-08",
+          "title": "木の一番深い頂点",
+          "stage": 3,
+          "prompt": "頂点が n 個（番号は 1 から n）の木が入力されます。木とは、辺が n - 1 本で、全体がつながっているグラフです。続く n - 1 行に辺が入力されます（各辺は両方向に通れます）。頂点 1 を根とするとき、一番深い頂点の深さを表示してください。深さは、根からの辺の数です（根の深さは 0）。",
+          "starter": "# 根から DFS か BFS で深さを付けていき、最大を読む\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\nn = int(input())\ngraph = [[] for _ in range(n + 1)]\nfor _ in range(n - 1):\n    a, b = map(int, input().split())\n    graph[a].append(b)\n    graph[b].append(a)\ndepth = [-1] * (n + 1)\n\ndef dfs(v, d):\n    depth[v] = d\n    for nxt in graph[v]:\n        if depth[nxt] == -1:\n            dfs(nxt, d + 1)\n\ndfs(1, 0)\nprint(max(depth))",
+          "hints": [
+            "深さは「根からの辺の数」です。子へ進むたびに + 1 します。",
+            "木では、来た方向に戻らないことだけ守れば正しく付けられます。"
+          ],
+          "tests": [
+            {
+              "input": "4\n1 2\n2 3\n3 4",
+              "output": "3",
+              "public": true
+            },
+            {
+              "input": "5\n1 2\n1 3\n1 4\n1 5",
+              "output": "1",
+              "public": false
+            },
+            {
+              "input": "6\n1 2\n2 3\n2 4\n4 5\n4 6",
+              "output": "3",
+              "public": false
+            },
+            {
+              "input": "1",
+              "output": "0",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：根（頂点 1）から探索しながら、「根からの辺の数」を深さとして付けていきます。子へ進むたびに深さは + 1 です。最後に一番大きい深さが答えです。木は近道がないので、DFS でも BFS でも深さは同じになります。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3行目：n を受け取ります。\n4〜8行目：n - 1 本の辺で隣接リストを作ります。\n9行目：深さのリストで、-1 は「まだ付けていない」です。\n10〜14行目：dfs は、深さを受け取って記録し、まだ深さのない隣へ「深さ + 1」で進みます。\n15行目：頂点 1 から深さ 0 で始めます。\n16行目：深さの最大を表示します。番号 0 の場所には -1 が残っていますが、深さは 0 以上なので最大には影響しません。\n\n辺が 1-2、2-3、2-4、4-5、4-6 の入力では、頂点 5 と 6 の深さが 3 で最大です。\n\nつまずきやすいところ：深さは「辺の数」です。「頂点の数」で数えると 1 ずつずれてしまいます。また、n = 1（頂点だけ）のとき、辺の入力は0行で、答えは 0 です。入力の読み方（n のあと n - 1 行）を問題文通りに実装しましょう。\n\n確かめ方：根から全部の頂点に直接辺がある形（星型）なら、答えは 1 です。"
+        },
+        {
+          "id": "pb4-09",
+          "title": "一番遠いマスまでの距離",
+          "stage": 3,
+          "prompt": "h 行 w 列のグリッドが入力されます。各マスは S（スタート、1つだけ）、#（壁）、.（空きマス）のどれかです。上下左右に移動でき、壁には入れません。スタートから到達できるマスの中で、スタートからの最短距離が一番大きいものを選び、その距離を表示してください。",
+          "starter": "# BFS で全部のマスに距離を付けて、最大を読む\n",
+          "solution": "from collections import deque\nh, w = map(int, input().split())\ngrid = [input() for _ in range(h)]\ndist = [[-1] * w for _ in range(h)]\nq = deque()\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"S\":\n            dist[i][j] = 0\n            q.append((i, j))\nwhile q:\n    i, j = q.popleft()\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] != \"#\" and dist[ni][nj] == -1:\n            dist[ni][nj] = dist[i][j] + 1\n            q.append((ni, nj))\nans = 0\nfor i in range(h):\n    for j in range(w):\n        ans = max(ans, dist[i][j])\nprint(ans)",
+          "hints": [
+            "BFS で全部のマスに最短距離を付けます。",
+            "到達できないマスは -1 のままなので、最大には影響しません。"
+          ],
+          "tests": [
+            {
+              "input": "1 5\nS....",
+              "output": "4",
+              "public": true
+            },
+            {
+              "input": "3 5\nS...#\n##.#.\n....G",
+              "output": "7",
+              "public": false
+            },
+            {
+              "input": "1 1\nS",
+              "output": "0",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：pb4-01 の BFS をゴールで止めずに最後まで回し、全部のマスに最短距離を付けます。その最大が答えです。到達できないマスは -1 のままなので、最大を取るときに邪魔になりません。\n\nコードを1行ずつ読む：\n1行目：deque を取り込みます。\n2〜3行目：グリッドを受け取ります。\n4行目：dist を全部 -1 で作ります。\n5〜9行目：S を探して距離 0 を付け、キューに入れます。\n10〜16行目：BFS 本体です。まだ距離のない空きマスに「今の距離 + 1」を付けてキューに入れます。\n17〜20行目：dist の最大を数えて表示します。\n\n2つ目のテストでは、右端のマス（1 行 4 列）が一番遠く、距離は 7 です（下の行を右端まで進んで、1マス上がる経路です）。グリッドに混ざっている G も、壁でなければ通れるマスとして扱います。\n\nつまずきやすいところ：BFS を「ゴールに着いたら止める」癖が付いていると、この問題では間違います。問題が求めるのは全部のマスの距離です。また、到達できないマスの -1 は最大に影響しませんが、もし「到達できないマスがあるか」まで聞かれたら話は別です。問題文が求めるものを読み直しましょう。\n\n確かめ方：マスが S だけ（1 行 1 列）なら答えは 0 です。"
+        },
+        {
+          "id": "pb4-10",
+          "title": "一番大きい島",
+          "stage": 3,
+          "prompt": "h 行 w 列のグリッドが入力されます。各マスは #（陸）か .（海）です。上下左右につながっている陸を1つの島とするとき、一番大きい島の面積（陸のマスの数）を表示してください。陸が1つもないときは 0 と表示してください。",
+          "starter": "# 島を見つけるたびに、その島のマスの数を数えながら塗りつぶし、最大を残す\n",
+          "solution": "import sys\nsys.setrecursionlimit(10**6)\nh, w = map(int, input().split())\ngrid = [list(input()) for _ in range(h)]\n\ndef dfs(i, j):\n    grid[i][j] = \".\"\n    size = 1\n    for di, dj in [(-1, 0), (1, 0), (0, -1), (0, 1)]:\n        ni, nj = i + di, j + dj\n        if 0 <= ni < h and 0 <= nj < w and grid[ni][nj] == \"#\":\n            size += dfs(ni, nj)\n    return size\n\nans = 0\nfor i in range(h):\n    for j in range(w):\n        if grid[i][j] == \"#\":\n            ans = max(ans, dfs(i, j))\nprint(ans)",
+          "hints": [
+            "pb4-02 の塗りつぶしを、「何マス塗ったか」を返す形に変えます。",
+            "島ごとに大きさが分かるので、最大を残します。"
+          ],
+          "tests": [
+            {
+              "input": "3 5\n##...\n##.#.\n...##",
+              "output": "4",
+              "public": true
+            },
+            {
+              "input": "2 3\n###\n...",
+              "output": "3",
+              "public": false
+            },
+            {
+              "input": "2 2\n..\n..",
+              "output": "0",
+              "public": false
+            },
+            {
+              "input": "2 2\n#.\n.#",
+              "output": "1",
+              "public": false
+            }
+          ],
+          "explanation": "考え方：pb4-02（島の数）の発展です。島を数える代わりに、島を塗りつぶしながら「何マス塗ったか」を数え、その最大を残します。dfs が「自分のマス 1 + 周りの島の大きさ」を返す形にすると、島全体の大きさが返ってきます。\n\nコードを1行ずつ読む：\n1〜2行目：再帰の上限を広げます。\n3〜4行目：グリッドを受け取ります。\n5行目 `def dfs(i, j):`：マス (i, j) を含む島の大きさを返す関数です。\n6行目：今のマスを海に変えます（訪問済みの印）。\n7行目 `size = 1`：自分のマスの分です。\n8〜11行目：上下左右に陸があれば、その先の大きさを足します。\n12行目：合計を返します。\n13〜16行目：全部のマスを見て、陸があれば大きさを測り、最大を残します。\n17行目：ans を表示します。\n\n入力 ##... / ##.#. / ...## では、左上の島が 4 マス、右下の島が 3 マスなので、答えは 4 です。\n\nつまずきやすいところ：dfs の「返り値」を使い忘れて、数えた大きさを捨ててしまうことです。また、斜めはつながりません（2 2 の入力 #. / .# では島は2つ、各 1 マスなので答えは 1 です）。\n\n確かめ方：陸がなければ 0、全マスが陸なら h × w です。"
+        }
+      ]
     }
   ]
 }
