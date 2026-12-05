@@ -79,7 +79,15 @@ body {
   font-size: 1.05rem; font-weight: 700; background: none; border: none;
   color: #fff; cursor: pointer; padding: 8px 2px; letter-spacing: .02em;
   border-radius: 6px; transition: opacity var(--dur-1) var(--ease-standard);
+  display: flex; align-items: center; gap: 10px;
 }
+.brand-logo {
+  width: 30px; height: 30px; border-radius: 7px; display: block;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, .28);
+}
+.ic { display: inline-flex; line-height: 0; vertical-align: -3px; }
+.ic svg { display: block; }
+.btn .ic { vertical-align: -3px; margin-right: 2px; }
 .header-title:active { opacity: .75; }
 .prompt-glyph {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
@@ -209,14 +217,45 @@ main { max-width: 760px; margin: 0 auto; padding: 8px 16px 64px; }
 @media (hover: hover) {
   .category-card:hover, .unit-row:hover, .problem-row:hover { background: var(--hover-paper); }
 }
-.unit-row::before, .problem-row::before {
+.problem-row::before {
   counter-increment: row-num;
   content: counter(row-num, decimal-leading-zero);
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   color: var(--blue); font-weight: 700; font-size: .95rem; flex: 0 0 auto;
   padding-top: 3px; font-variant-numeric: tabular-nums;
 }
-.unit-row > span:first-of-type, .problem-row > span:first-of-type { flex: 1; line-height: 1.55; }
+.problem-row > span:first-of-type { flex: 1; line-height: 1.55; }
+.row-main { flex: 1; line-height: 1.55; min-width: 0; }
+
+/* アイコンタイル（第1段階：カテゴリ＝色で識別、単元＝ターミナル色＋番号バッジ） */
+.tile {
+  flex: 0 0 auto; width: 44px; height: 44px; border-radius: 10px;
+  background: var(--terminal); color: var(--code-ink);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: inset 0 0 0 1px var(--terminal-line);
+  position: relative; margin-top: 1px;
+}
+.tile .ic svg { width: 22px; height: 22px; }
+.tile[data-cat="basic"] { background: var(--blue); box-shadow: none; color: #fff; }
+.tile[data-cat="practice-intro"] { background: #3E7C4F; box-shadow: none; color: #fff; }
+.tile[data-cat="practice-basic"] { background: #8A6D1F; box-shadow: none; color: #fff; }
+.tile[data-cat="practice-adv"] { background: #5B4B9E; box-shadow: none; color: #fff; }
+.tile[data-cat="bonus"] { background: var(--terminal); color: var(--code-ink); }
+.tile-num {
+  position: absolute; right: -6px; top: -6px;
+  background: var(--blue); color: #fff;
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: .62rem; font-weight: 700; line-height: 1.5;
+  border-radius: 999px; padding: 0 5px; font-variant-numeric: tabular-nums;
+}
+.category-card, .unit-row { align-items: flex-start; }
+.count.done { color: var(--ok); }
+.done-mark {
+  display: inline-flex; line-height: 0; vertical-align: -2px;
+  background: var(--ok); color: #fff; border-radius: 999px; padding: 2px;
+}
+.done-mark svg { display: block; }
+.hint-ic { display: inline-flex; line-height: 0; vertical-align: -2px; color: var(--blue); }
 .category-card .cat-name { font-weight: 700; font-size: 1.05rem; line-height: 1.5; }
 .category-card .cat-sub, .unit-row .unit-sub, .problem-row .unit-sub {
   color: var(--muted); font-size: .88rem; line-height: 1.6; display: inline-block; margin-top: 2px;
@@ -430,6 +469,32 @@ textarea.run-input:focus {
 }
 .problem-head { display: flex; justify-content: space-between; align-items: center; }
 #problem-progress { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: .9rem; font-variant-numeric: tabular-nums; }
+
+/* セッション進捗バー（第1段階：Duolingo型の上端バーを世界観に翻訳） */
+.session-bar {
+  height: 4px; background: #DCE3E8; border-radius: 2px; overflow: hidden; margin: 8px 0 0;
+}
+.session-bar-fill {
+  height: 100%; background: var(--yellow); width: 100%;
+  transform-origin: left center; transform: scaleX(0);
+  transition: transform var(--dur-4) var(--ease-standard);
+}
+
+/* CodeMirror ホスト（第1段階：textarea と同じ見た目の枠に入れる） */
+.cm-host {
+  border: 1px solid var(--terminal-line); border-radius: 8px; overflow: hidden;
+  background: var(--terminal-inset);
+  transition: border-color var(--dur-2) var(--ease-standard), box-shadow var(--dur-2) var(--ease-standard);
+}
+.cm-host.focused {
+  border-color: var(--yellow);
+  box-shadow: 0 0 0 2px rgba(255, 212, 59, .22);
+}
+.cm-host .cm-editor { background: var(--terminal-inset); }
+.editor-card .cm-host .cm-content { min-height: 240px; }
+@media (min-width: 640px) {
+  .editor-card .cm-host .cm-content { min-height: 280px; }
+}
 
 .toast {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);

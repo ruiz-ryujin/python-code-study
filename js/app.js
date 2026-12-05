@@ -8,9 +8,22 @@ const LS_KEY = "pcs-progress-v1";
 const INTERVALS = [1, 3, 7, 21];
 const RUN_TIMEOUT_MS = 5000;
 
-let DATA = null;
+let DATA = null; // data/index.json（カテゴリ＋単元メタのみ。17KB）
+const unitCache = new Map(); // unitId -> 単元フルデータ（data/units/<id>.json を遅延ロード）
+let problemIdSet = new Set(); // 全問題ID（index から構築。進捗の存在確認用）
 let progress = loadProgress();
 let currentUnitId = null;
+
+async function loadUnit(uid) {
+  if (unitCache.has(uid)) return unitCache.get(uid);
+  const r = await fetch(`data/units/${uid}.json`);
+  if (!r.ok) throw new Error("unit load failed");
+  const u = await r.json();
+  unitCache.set(uid, u);
+  return u;
+}
+function getUnitMeta(uid) { return DATA.units.find(u => u.id === uid) || null; }
+function problemExists(pid) { return problemIdSet.has(pid); }
 
 /* ---------- 進捗 ---------- */
 function loadProgress() {
@@ -52,19 +65,24 @@ function recordResult(pid, passed) {
 }
 
 /* ---------- データ参照 ---------- */
-function allProblems() {
-  const out = [];
-  for (const u of DATA.units) for (const p of u.problems) out.push({ unit: u, problem: p });
-  return out;
+function totalProblemCount() {
+  return DATA.units.reduce((a, u) => a + u.problemIds.length, 0);
 }
 function findProblem(pid) {
-  for (const u of DATA.units) {
+  for (const u of unitCache.values()) {
     const p = u.problems.find(x => x.id === pid);
     if (p) return { unit: u, problem: p };
   }
   return null;
 }
-function getUnit(uid) { return DATA.units.find(u => u.id === uid); }
+async function ensureProblem(pid) {
+  if (findProblem(pid)) return true;
+  const meta = DATA.units.find(u => u.problemIds.includes(pid));
+  if (!meta) return false;
+  await loadUnit(meta.id);
+  return !!findProblem(pid);
+}
+function getUnit(uid) { return unitCache.get(uid) || null; }
 
 /* ---------- 小物 ---------- */
 const root = document.getElementById("view-root");
@@ -129,8 +147,8 @@ function celebrateThen(title, detail, onClose) {
   const overlay = document.getElementById("celebrate");
   if (!overlay) { onClose(); return; }
   if (reducedMotion()) { toast(`${title}：${detail}`); onClose(); return; }
-  const total = allProblems().length;
-  const solved = Object.keys(progress.solved).filter(pid => findProblem(pid)).length;
+  const total = totalProblemCount();
+  const solved = Object.keys(progress.solved).filter(pid => problemExists(pid)).length;
   document.getElementById("celebrate-title").textContent = title;
   document.getElementById("celebrate-detail").textContent = detail;
   document.getElementById("celebrate-count").textContent = `解いた問題: ${solved} / ${total} 問`;
@@ -147,6 +165,24 @@ document.getElementById("btn-celebrate-close").onclick = () => {
   if (cb) cb();
 };
 const STAGE_LABEL = { 1: "ステップ1：ほぼ完成", 2: "ステップ2：骨組みあり", 3: "ステップ3：ゼロから" };
+
+/* アイコン（Lucide 1セットに統一。js/icons.js が実体） */
+const CAT_ICONS = {
+  "basic": "graduation-cap", "practice-intro": "sprout",
+  "practice-basic": "wrench", "practice-adv": "rocket", "bonus": "gift",
+};
+const UNIT_ICONS = {
+  u1: "type", u2: "git-branch", u3: "repeat", u4: "refresh-ccw", u5: "list",
+  u6: "square-function", u7: "book-open", u8: "triangle-alert", u9: "layout-grid", u10: "layers",
+  pi1: "terminal", pi2: "search", pi3: "text", pi4: "list-checks", pi5: "shapes",
+  pi6: "dices", pi7: "hash", pi8: "arrow-down-up", pi9: "grid-2x2", pi10: "milestone",
+  pb1: "sigma", pb2: "crosshair", pb3: "table-2", pb4: "network", pb5: "iteration-ccw",
+  pb6: "coins", pb7: "gauge", pb8: "database", pb9: "scissors", pb10: "trophy",
+  pa1: "puzzle", pa2: "route", pa3: "combine", pa4: "pyramid", pa5: "target",
+  pa6: "percent", pa7: "minimize-2", pa8: "factory", pa9: "waypoints", pa10: "crown",
+  b1: "bot", b2: "message-square", b3: "workflow", b4: "brain", b5: "file-text",
+  b6: "sparkles", b7: "users", b8: "shield-check", b9: "lock", b10: "plug",
+};
 
 /* ---------- Pyodide Runner ---------- */
 let worker = null, runSeq = 0;
@@ -214,7 +250,7 @@ function showHome() {
   const resumeCard = document.getElementById("resume-card");
   if (s && s.index < s.queue.length) {
     resumeCard.classList.remove("hidden");
-    const label = s.type === "review" ? "復習" : (getUnit(s.unitId)?.title || "");
+    const label = s.type === "review" ? "復習" : (getUnitMeta(s.unitId)?.title || "");
     document.getElementById("resume-text").textContent =
       `${label} の途中です（${s.index + 1}問目 / 全${s.queue.length}問）`;
     document.getElementById("btn-resume").onclick = () => resumeSession();
@@ -223,7 +259,7 @@ function showHome() {
     };
   }
   // 復習
-  const due = dueReviews().filter(pid => findProblem(pid));
+  const due = dueReviews().filter(pid => problemExists(pid));
   const reviewCard = document.getElementById("review-card");
   if (due.length > 0) {
     reviewCard.classList.remove("hidden");
@@ -232,8 +268,8 @@ function showHome() {
     document.getElementById("btn-review").onclick = () => startReviewSession();
   }
   // 進捗（大数字は等幅の計器表示。数字はカウントアップする）
-  const total = allProblems().length;
-  const solvedCount = Object.keys(progress.solved).filter(pid => findProblem(pid)).length;
+  const total = totalProblemCount();
+  const solvedCount = Object.keys(progress.solved).filter(pid => problemExists(pid)).length;
   const summary = document.getElementById("progress-summary");
   summary.innerHTML =
     `<span class="progress-label">解いた問題</span>` +
@@ -250,16 +286,18 @@ function showHome() {
   const list = document.getElementById("category-list");
   for (const cat of DATA.categories) {
     const units = DATA.units.filter(u => u.category === cat.id);
-    const catProblems = units.flatMap(u => u.problems);
-    const catSolved = catProblems.filter(p => progress.solved[p.id]).length;
+    const catIds = units.flatMap(u => u.problemIds);
+    const catSolved = catIds.filter(pid => progress.solved[pid]).length;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "category-card" + (cat.available && units.length ? "" : " soon");
-    btn.innerHTML = `<span><span class="cat-name">${esc(cat.name)}</span><br><span class="cat-sub">${esc(cat.desc)}</span></span>` +
-      `<span class="count">${cat.available && units.length ? `${catSolved}/${catProblems.length}問` : "準備中"}</span>`;
+    btn.innerHTML = `<span class="tile" data-cat="${esc(cat.id)}"><i data-lucide="${CAT_ICONS[cat.id] || "book-open"}"></i></span>` +
+      `<span class="row-main"><span class="cat-name">${esc(cat.name)}</span><br><span class="cat-sub">${esc(cat.desc)}</span></span>` +
+      `<span class="count">${cat.available && units.length ? `${catSolved}/${catIds.length}問` : "準備中"}</span>`;
     if (cat.available && units.length) btn.onclick = () => showCategory(cat.id);
     list.appendChild(btn);
   }
+  applyIcons(list);
 }
 
 /* ---------- 画面: カテゴリ（単元一覧） ---------- */
@@ -270,21 +308,23 @@ function showCategory(catId) {
   document.getElementById("cat-desc").textContent = cat.desc;
   document.querySelector("[data-nav='home']").onclick = showHome;
   const list = document.getElementById("unit-list");
-  for (const u of DATA.units.filter(u => u.category === catId)) {
-    const solved = u.problems.filter(p => progress.solved[p.id]).length;
+  DATA.units.filter(u => u.category === catId).forEach((u, i) => {
+    const solved = u.problemIds.filter(pid => progress.solved[pid]).length;
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "unit-row";
-    btn.innerHTML = `<span><strong>${esc(u.title)}</strong><br><span class="unit-sub">${esc(u.subtitle)}</span></span>` +
-      `<span class="count">${solved}/${u.problems.length}問</span>`;
+    btn.innerHTML = `<span class="tile"><i data-lucide="${UNIT_ICONS[u.id] || "book-open"}"></i><span class="tile-num">${String(i + 1).padStart(2, "0")}</span></span>` +
+      `<span class="row-main"><strong>${esc(u.title)}</strong><br><span class="unit-sub">${esc(u.subtitle)}</span></span>` +
+      `<span class="count${solved === u.problemIds.length ? " done" : ""}">${solved}/${u.problemIds.length}問</span>`;
     btn.onclick = () => showUnit(u.id);
     list.appendChild(btn);
-  }
+  });
+  applyIcons(list);
 }
 
 /* ---------- 画面: 単元（解説＋問題） ---------- */
-function showUnit(unitId) {
-  const u = getUnit(unitId);
+async function showUnit(unitId) {
+  const u = await loadUnit(unitId);
   currentUnitId = unitId;
   useTemplate("tpl-unit");
   document.getElementById("btn-back-cat").onclick = () => showCategory(u.category);
@@ -316,7 +356,7 @@ function showUnit(unitId) {
     const btn = document.createElement("button");
     btn.type = "button";
     btn.className = "problem-row";
-    btn.innerHTML = `<span>${done ? "✅ " : ""}${esc(p.title)}<br><span class="unit-sub">${STAGE_LABEL[p.stage]}${inReview ? " ・復習待ち" : ""}</span></span>` +
+    btn.innerHTML = `<span>${done ? `<span class="done-mark">${window.iconSvg ? iconSvg("check", 15) : "✓"}</span> ` : ""}${esc(p.title)}<br><span class="unit-sub">${STAGE_LABEL[p.stage]}${inReview ? " ・復習待ち" : ""}</span></span>` +
       `<span class="count">${done ? "済" : ""}</span>`;
     btn.onclick = () => startSession({ type: "single", unitId, queue: [p.id], index: 0, codes: {} });
     list.appendChild(btn);
@@ -329,14 +369,14 @@ function startSession(session) {
   saveProgress();
   showProblem();
 }
-function startUnitSession(unitId, count) {
-  const u = getUnit(unitId);
+async function startUnitSession(unitId, count) {
+  const u = await loadUnit(unitId);
   const ids = u.problems.map(p => p.id).slice(0, count);
   if (!ids.length) return;
   startSession({ type: "unit", unitId, queue: ids, index: 0, codes: {} });
 }
 function startReviewSession() {
-  const due = dueReviews().filter(pid => findProblem(pid));
+  const due = dueReviews().filter(pid => problemExists(pid));
   if (!due.length) return;
   // interleaving: 単元を混ぜるためシャッフル
   for (let i = due.length - 1; i > 0; i--) {
@@ -348,11 +388,13 @@ function startReviewSession() {
 function resumeSession() { showProblem(); }
 
 /* ---------- 画面: 問題 ---------- */
-function showProblem() {
+async function showProblem() {
   const s = progress.session;
   if (!s || s.index >= s.queue.length) { progress.session = null; saveProgress(); showHome(); return; }
   const pid = s.queue[s.index];
+  if (!await ensureProblem(pid)) { progress.session = null; saveProgress(); showHome(); return; }
   const { unit, problem } = findProblem(pid);
+  if (cmView) { try { cmView.destroy(); } catch (e) {} cmView = null; }
   useTemplate("tpl-problem");
 
   document.getElementById("btn-quit").onclick = () => {
@@ -360,6 +402,7 @@ function showProblem() {
     if (s.type === "unit" || s.type === "single") showUnit(unit.id); else showHome();
   };
   document.getElementById("problem-progress").textContent = `${s.index + 1} / ${s.queue.length} 問目`;
+  setBar(document.getElementById("session-bar-fill"), s.queue.length ? s.index / s.queue.length : 0);
   document.getElementById("problem-title").textContent = problem.title;
   document.getElementById("problem-stage").textContent = STAGE_LABEL[problem.stage];
   document.getElementById("problem-unit").textContent = unit.title;
@@ -377,6 +420,11 @@ function showProblem() {
   const editor = document.getElementById("editor");
   editor.value = (s.codes && s.codes[pid] != null) ? s.codes[pid] : problem.starter;
   setupEditor(editor);
+  enhanceEditor(editor);
+  const runBtn = document.getElementById("btn-run");
+  runBtn.innerHTML = `${window.iconSvg ? iconSvg("play", 16) : "▶"} 試しに実行`;
+  const judgeBtn0 = document.getElementById("btn-judge");
+  judgeBtn0.innerHTML = `${window.iconSvg ? iconSvg("check", 18) : ""} 判定する`;
 
   const firstPub = pub[0];
   document.getElementById("run-input").value = firstPub ? firstPub.input : "";
@@ -387,7 +435,7 @@ function showProblem() {
     if (!problem.hints || !problem.hints.length) { toast("この問題にヒントはありません"); return; }
     hintLevel = Math.min(hintLevel + 1, problem.hints.length);
     box.classList.remove("hidden");
-    box.innerHTML = problem.hints.slice(0, hintLevel).map((h, i) => `<p>💡 ヒント${i + 1}：${esc(h)}</p>`).join("") +
+    box.innerHTML = problem.hints.slice(0, hintLevel).map((h, i) => `<p><span class="hint-ic">${window.iconSvg ? iconSvg("lightbulb", 15) : "💡"}</span> ヒント${i + 1}：${esc(h)}</p>`).join("") +
       (hintLevel < problem.hints.length ? `<p class="muted">もう一度押すと次のヒントが出ます。</p>` : "");
   };
   document.getElementById("btn-solution").onclick = () => {
@@ -395,7 +443,10 @@ function showProblem() {
     box.classList.remove("hidden");
     box.innerHTML = `<p><strong>模範解答</strong>（まず自分で試してから見てください）</p><pre class="code">${esc(problem.solution)}</pre>`;
   };
-  document.getElementById("btn-reset-code").onclick = () => { editor.value = problem.starter; };
+  document.getElementById("btn-reset-code").onclick = () => {
+    if (cmView) window.cmSetValue(cmView, problem.starter);
+    editor.value = problem.starter;
+  };
 
   document.getElementById("btn-run").onclick = async () => {
     saveCurrentCode();
@@ -427,7 +478,7 @@ function showProblem() {
     status.classList.add("loading");
     const result = await judge(editor.value, problem);
     btn.disabled = false;
-    btn.textContent = "✅ 判定する";
+    btn.innerHTML = `${window.iconSvg ? iconSvg("check", 18) : ""} 判定する`;
     status.textContent = "";
     status.classList.remove("loading");
     renderJudge(result, problem);
@@ -521,6 +572,44 @@ function renderJudge(result, problem) {
 }
 
 /* ---------- エディタ（スマホ対応） ---------- */
+/* CodeMirror 6（js/vendor/cm.js を遅延ロード）。読み込みに失敗したら
+   従来の textarea のまま使う（フォールバック）。textarea は常に正本として
+   CMと同期するので、実行・判定・保存のコードは今まで通り editor.value を読む。 */
+let cmView = null;
+let cmLoading = null;
+function loadCmBundle() {
+  if (window.createPythonEditor) return Promise.resolve();
+  if (!cmLoading) {
+    cmLoading = new Promise((resolve, reject) => {
+      const sc = document.createElement("script");
+      sc.src = "js/vendor/cm.js";
+      sc.onload = resolve;
+      sc.onerror = reject;
+      document.head.appendChild(sc);
+    });
+  }
+  return cmLoading;
+}
+async function enhanceEditor(textarea) {
+  const host = document.getElementById("cm-host");
+  if (!host) return;
+  try { await loadCmBundle(); } catch (e) { return; } // フォールバック: textarea
+  if (!document.body.contains(textarea) || !document.body.contains(host)) return; // 画面が変わっていたら何もしない
+  if (cmView) { try { cmView.destroy(); } catch (e) {} cmView = null; }
+  cmView = window.createPythonEditor(host, textarea.value, (val) => {
+    textarea.value = val;
+    saveCurrentCode();
+  });
+  host.classList.remove("hidden");
+  textarea.classList.add("hidden");
+  host.addEventListener("focusin", () => host.classList.add("focused"));
+  host.addEventListener("focusout", () => host.classList.remove("focused"));
+}
+function cmActive() {
+  const host = document.getElementById("cm-host");
+  return !!(cmView && host && !host.classList.contains("hidden"));
+}
+
 function setupEditor(editor) {
   // Tabキー / Enter の自動インデント
   editor.addEventListener("keydown", (e) => {
@@ -551,11 +640,15 @@ function setupEditor(editor) {
     const b = document.createElement("button");
     b.type = "button";
     b.textContent = label;
-    b.onclick = () => { insertAtCursor(editor, text); editor.focus(); };
+    b.onclick = () => { insertAtCursor(editor, text); if (!cmActive()) editor.focus(); };
     bar.appendChild(b);
   }
 }
 function insertAtCursor(editor, text) {
+  if (cmActive()) {
+    window.cmInsertText(cmView, text); // onChange 経由で textarea と保存が同期する
+    return;
+  }
   const start = editor.selectionStart, end = editor.selectionEnd;
   editor.value = editor.value.slice(0, start) + text + editor.value.slice(end);
   editor.selectionStart = editor.selectionEnd = start + text.length;
@@ -566,6 +659,10 @@ function insertAtCursor(editor, text) {
 function showSettings() {
   useTemplate("tpl-settings");
   document.querySelector("[data-nav='home']").onclick = showHome;
+  if (window.iconSvg) {
+    document.getElementById("btn-export").innerHTML = `${iconSvg("download", 16)} JSONを書き出す`;
+    document.getElementById("btn-reset-all").innerHTML = `${iconSvg("trash-2", 16)} 全部リセット`;
+  }
   document.getElementById("btn-export").onclick = () => {
     const blob = new Blob([JSON.stringify(progress, null, 2)], { type: "application/json" });
     const a = document.createElement("a");
@@ -604,10 +701,20 @@ function showSettings() {
 /* ---------- 起動 ---------- */
 document.getElementById("btn-home").onclick = () => { saveCurrentCode(); showHome(); };
 document.getElementById("btn-settings").onclick = () => { saveCurrentCode(); showSettings(); };
+if (window.applyIcons) applyIcons(document);
+if ("serviceWorker" in navigator) {
+  window.addEventListener("load", () => {
+    navigator.serviceWorker.register("sw.js").catch(() => { /* 登録できなくても通常動作する */ });
+  });
+}
 
-fetch("data/problems.json")
+fetch("data/index.json")
   .then(r => { if (!r.ok) throw new Error("load failed"); return r.json(); })
-  .then(data => { DATA = data; showHome(); })
+  .then(data => {
+    DATA = data;
+    problemIdSet = new Set(DATA.units.flatMap(u => u.problemIds));
+    showHome();
+  })
   .catch(() => {
     root.innerHTML = `<section class="card"><h2>読み込みエラー</h2><p>問題データの読み込みに失敗しました。通信環境を確認して、もう一度開いてください。</p></section>`;
   });

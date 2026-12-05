@@ -105,6 +105,7 @@ frontend-design スキルが挙げる5つの型と本プランの照合:
 - localStorage キー `pcs-progress-v1` と進捗データ形式は変更しない
 - 問題データ（data/problems.json）、判定ロジック、Pyodide 実行まわりは変更しない
 - 変更するのは css/style.css と index.html の見た目・構成（フォント読み込み、ヘッダー記号、見出し装飾）だけ。js/app.js は触らない
+  ※この制約は再デザイン当時のもの。第1段階（下記）では app.js にも手を入れたが、進捗キー・データ形式・判定ロジックの不変は引き続き厳守し、旧進捗データで読み込めることを実操作で確認した。
 
 ## ポリッシュ追記（2026-12-05：モーション＋静的デザインの引き上げ）
 
@@ -143,3 +144,27 @@ frontend-design スキルが挙げる5つの型と本プランの照合:
 - 削った装飾: 見出し・ボタンの絵文字（📊📖⚙️等）を全廃し、構造（罫・連番・色）だけで案内する形にした（シャネルの「1つ外す」を絵文字一式に適用）。
 - 残した判断: シグナルイエローは「その画面の主アクション」（問題画面＝判定する、ホーム＝再開する）に限定する運用にした。DESIGN.md 原則1の「判定と >>> だけ」からは再開ボタンの分だけ広げたが、画面ごとに主アクションは1つという規律は維持している。
 - 気になる点（次回候補）: ホームの進捗サマリは文章が長いため等幅で2行に折れる。データ側の文言を短くできれば1行の計器表示に近づく（今回は進捗仕様・データに触らない制約のため見送り）。
+
+## 第1段階（2026-12-05：工程刷新＋ブランド＋CodeMirror＋PWA）
+
+PRO_QUALITY_RESEARCH.md のアップグレード計画・第1段階を実施。工程は research/SCREENSHOT_LOOP.md（リファレンス→モック固定→実装→3パス批評）を初めて通しで回した。リファレンスは refs/（Brilliant／Mimo／Duolingo／Sololearn の公式ストア素材）、モックと判断記録5件は design/mock-v5/。
+
+### ブランド最小セット
+- ロゴマーク：ターミナルタイル（#0C1E2E）＋黄の `>>` シェブロン＋Pythonブルーのカーソル塊＝ REPL の `>>>_` を1グリフ化（icons/icon.svg）。ヘッダー左に配置し、従来のテキスト `>>>` はヘッダーから外した（パネル内では継続使用）。
+- アプリアイコン：icon-192/512、maskable-512、apple-touch-icon を SVG から生成。favicon は icon.svg。
+- アイコン統一：**Lucide 0.469.0（ISC）** の1セットに統一。CDN障害で消えないよう、ビルド時に必要分（67種）だけを抽出した js/icons.js（tools/build_icons.mjs で生成、手編集禁止）を同梱する。絵文字は判定結果の 🎉 等「内容」だけに残し、クローム（設定・実行・判定・ヒント・状態マーク）は Lucide に置換した。
+- 単元アイコン：カテゴリ行＝カテゴリ色タイル＋白グリフ（色はカテゴリ識別のみ：基礎 #306998／入門 #3E7C4F／基礎 #8A6D1F／応用 #5B4B9E／おまけはターミナル色）。単元行＝ターミナル色タイル＋白グリフ＋番号バッジ（右上の青ピル）。問題行にはタイルを付けない（モック批評で「重い」と判断）。グリフの対応表は js/app.js の UNIT_ICONS。
+
+### エディタの CodeMirror 6 化（旧判断の変更）
+- ポリッシュ時の判断「行番号・シンタックスハイライトは付けない」は、調査2で最大のギャップと判明したため**撤回**する。CodeMirror 6（tools/cm/entry.js を esbuild で束ねた js/vendor/cm.js、468KB）を問題画面でのみ遅延ロードし、ハイライト・行番号・括弧補完・補完候補を入れた。色はモック v5 で固定したターミナル上のパレット（keyword #7FB3E0／string #FFD43B／number #F0A35E／function #8FD0A8／comment #63798C italic）。
+- 入力体験の担保：textarea は常に正本として残し、CM の変更は即座に textarea と localStorage（セッションのコード）へ同期する。実行・判定・保存は従来通り textarea を読むため、判定ロジックは無変更。CM の読み込みに失敗した場合は textarea がそのまま表示される（404 のコピーサイトで実操作確認済み）。記号バー・自動インデント補助（textarea側）は従来通り。CM 側の Enter インデントは basicSetup の newlineAndIndent＋Python 言語のインデント規則に任せる。
+- 問題画面のヘッダ下にセッション進捗バー（Duolingo 型を翻訳：地 #DCE3E8／進みはシグナルイエロー、scaleX 駆動）を追加。
+
+### PWA と性能
+- manifest.webmanifest（standalone、theme #306998）＋ sw.js。本体と index.json は初回キャッシュ、単元データと cm.js は実行時キャッシュ。オフライン再訪でホーム／開いたことのある単元／CM が開けることを実操作で確認。
+- データ分割：problems.json（正本・verify.py が参照）はそのままに、tools/split_data.py が data/index.json（17KB）＋ data/units/<id>.json を生成。初期ロードは約1.79MB → 約90KB。
+- Lighthouse（ホーム、モバイル）：Performance 97／Accessibility 100／Best Practices 96、LCP 1.9s、CLS 0（詳細は research/PERFORMANCE.md）。
+
+### 互換性
+- 問題データの内容（440問・解説）、判定ロジック、localStorage キー `pcs-progress-v1` と進捗データ形式は変更していない。旧形式の進捗（解答済み・復習キュー）を流し込んで表示・件数が一致することを実操作で確認。
+- 検証：tools/verify.py で 440問・1514ケース全合格を再確認。スクショは design/ の v5before / v5after（4画面×モバイル・PC）。

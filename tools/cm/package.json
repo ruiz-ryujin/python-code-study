@@ -1,0 +1,12 @@
+{
+  "name": "cm-bundle",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "codemirror": "6.0.2",
+    "@codemirror/lang-python": "6.2.1",
+    "@codemirror/language": "6.11.3",
+    "@lezer/highlight": "1.2.1"
+  },
+  "devDependencies": { "esbuild": "0.24.2" }
+}
