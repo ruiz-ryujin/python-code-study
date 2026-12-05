@@ -80,7 +80,8 @@ function fmt(text) {
     if (i % 2 === 1) {
       html += `<pre class="code">${esc(part.replace(/^\n|\n$/g, ""))}</pre>`;
     } else {
-      const inline = esc(part).replace(/`([^`]+)`/g, "<code>$1</code>");
+      const inline = esc(part).replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
       html += inline.split(/\n{2,}/).map(p => `<p>${p.replace(/\n/g, "<br>")}</p>`).join("");
     }
   });
@@ -97,7 +98,54 @@ function useTemplate(id) {
   root.innerHTML = "";
   root.appendChild(tpl.content.cloneNode(true));
   window.scrollTo(0, 0);
+  // 画面遷移は画面全体で1回だけ（MOTION_DESIGN.md 判断1）
+  root.classList.remove("view-enter");
+  void root.offsetWidth;
+  root.classList.add("view-enter");
 }
+
+/* ---------- モーション補助（表示専用。進捗データには触らない） ---------- */
+const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+function countUp(el, to, dur = 550) {
+  if (!el) return;
+  if (reducedMotion() || to <= 0) { el.textContent = String(to); return; }
+  const start = performance.now();
+  const step = (now) => {
+    const t = Math.min(1, (now - start) / dur);
+    const eased = 1 - Math.pow(1 - t, 3);
+    el.textContent = String(Math.round(to * eased));
+    if (t < 1) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+function setBar(fillEl, ratio) {
+  if (!fillEl) return;
+  requestAnimationFrame(() => requestAnimationFrame(() => {
+    fillEl.style.transform = `scaleX(${Math.max(0, Math.min(1, ratio))})`;
+  }));
+}
+let celebrateCallback = null;
+function celebrateThen(title, detail, onClose) {
+  const overlay = document.getElementById("celebrate");
+  if (!overlay) { onClose(); return; }
+  if (reducedMotion()) { toast(`${title}：${detail}`); onClose(); return; }
+  const total = allProblems().length;
+  const solved = Object.keys(progress.solved).filter(pid => findProblem(pid)).length;
+  document.getElementById("celebrate-title").textContent = title;
+  document.getElementById("celebrate-detail").textContent = detail;
+  document.getElementById("celebrate-count").textContent = `解いた問題: ${solved} / ${total} 問`;
+  const fill = document.getElementById("celebrate-bar-fill");
+  fill.style.transform = "scaleX(0)";
+  overlay.classList.remove("hidden");
+  setBar(fill, total ? solved / total : 0);
+  celebrateCallback = onClose;
+}
+document.getElementById("btn-celebrate-close").onclick = () => {
+  document.getElementById("celebrate").classList.add("hidden");
+  const cb = celebrateCallback;
+  celebrateCallback = null;
+  if (cb) cb();
+};
 const STAGE_LABEL = { 1: "ステップ1：ほぼ完成", 2: "ステップ2：骨組みあり", 3: "ステップ3：ゼロから" };
 
 /* ---------- Pyodide Runner ---------- */
@@ -183,12 +231,21 @@ function showHome() {
       `間違えた問題の復習が ${due.length} 問たまっています（単元を混ぜて出します）。`;
     document.getElementById("btn-review").onclick = () => startReviewSession();
   }
-  // 進捗
+  // 進捗（大数字は等幅の計器表示。数字はカウントアップする）
   const total = allProblems().length;
   const solvedCount = Object.keys(progress.solved).filter(pid => findProblem(pid)).length;
-  document.getElementById("progress-summary").textContent =
-    `解いた問題: ${solvedCount} / ${total} 問（全400問に向けてバッチ追加中）`;
-  document.getElementById("progress-bar").style.width = total ? (solvedCount / total * 100) + "%" : "0%";
+  const summary = document.getElementById("progress-summary");
+  summary.innerHTML =
+    `<span class="progress-label">解いた問題</span>` +
+    `<span class="progress-num" id="progress-num">0</span>` +
+    `<span class="progress-total">/ ${total} 問</span>`;
+  countUp(document.getElementById("progress-num"), solvedCount);
+  setBar(document.getElementById("progress-bar"), total ? solvedCount / total : 0);
+  const note = document.getElementById("progress-note");
+  if (solvedCount === 0) {
+    note.textContent = "まずは下の「基礎学習」の単元1から。解いた問題はここに記録されます。";
+    note.classList.remove("hidden");
+  }
   // カテゴリ
   const list = document.getElementById("category-list");
   for (const cat of DATA.categories) {
@@ -345,8 +402,10 @@ function showProblem() {
     const status = document.getElementById("run-status");
     const out = document.getElementById("run-output");
     status.textContent = "実行中…（初回はPythonの読み込みで少し時間がかかります）";
+    status.classList.add("loading");
     out.classList.add("hidden");
     const res = await runPython(editor.value, document.getElementById("run-input").value);
+    status.classList.remove("loading");
     if (res.ok) {
       status.textContent = "実行できました：";
       out.textContent = res.stdout === "" ? "（出力なし）" : res.stdout;
@@ -361,11 +420,16 @@ function showProblem() {
   document.getElementById("btn-judge").onclick = async () => {
     saveCurrentCode();
     const btn = document.getElementById("btn-judge");
+    const status = document.getElementById("run-status");
     btn.disabled = true;
     btn.textContent = "判定中…";
+    status.textContent = "判定中…";
+    status.classList.add("loading");
     const result = await judge(editor.value, problem);
     btn.disabled = false;
     btn.textContent = "✅ 判定する";
+    status.textContent = "";
+    status.classList.remove("loading");
     renderJudge(result, problem);
   };
 
@@ -374,9 +438,24 @@ function showProblem() {
     saveProgress();
     if (s.index >= s.queue.length) {
       const wasReview = s.type === "review";
+      const unitId = s.unitId;
       progress.session = null; saveProgress();
-      toast(wasReview ? "復習が終わりました 🎉" : "このセットは終わりです 🎉");
-      if (!wasReview && s.unitId) showUnit(s.unitId); else showHome();
+      const goNext = () => { if (!wasReview && unitId) showUnit(unitId); else showHome(); };
+      if (unitCompletePending) {
+        const u = getUnit(unitCompletePending);
+        unitCompletePending = null;
+        celebrateThen("単元コンプリート", `${u.title} の全${u.problems.length}問を解きました。`, goNext);
+      } else {
+        celebrateThen(
+          wasReview ? "復習コンプリート" : "セットコンプリート",
+          wasReview ? "今日の復習をすべて終えました。" : "このセットの問題をすべて終えました。",
+          goNext
+        );
+      }
+    } else if (unitCompletePending) {
+      const u = getUnit(unitCompletePending);
+      unitCompletePending = null;
+      celebrateThen("単元コンプリート", `${u.title} の全${u.problems.length}問を解きました。`, () => showProblem());
     } else {
       showProblem();
     }
@@ -405,19 +484,20 @@ async function judge(code, problem) {
   recordResult(problem.id, allPass);
   return { cases, allPass, total: problem.tests.length };
 }
+let unitCompletePending = null;
 function renderJudge(result, problem) {
   const box = document.getElementById("judge-result");
-  let html = `<p class="judge-summary">${result.allPass ? "🎉 全ケース合格！" : "❌ まだ通りません"}</p>`;
+  let html = `<p class="judge-summary">${result.allPass ? '<span class="judge-mark">🎉</span> 全ケース合格！' : "❌ まだ通りません"}</p>`;
   result.cases.forEach((c) => {
     const label = c.test.public ? `ケース${c.idx + 1}` : `ケース${c.idx + 1}（非公開）`;
     if (c.pass) {
-      html += `<div class="case-row pass">✅ ${label}：合格</div>`;
+      html += `<div class="case-row pass" style="--i:${c.idx}">✅ ${label}：合格</div>`;
     } else if (c.error) {
       const t = translateError(c.error);
-      html += `<div class="case-row fail">❌ ${label}：${esc(t.label)}<pre>${esc(t.detail || "")}</pre>` +
+      html += `<div class="case-row fail" style="--i:${c.idx}">❌ ${label}：${esc(t.label)}<pre>${esc(t.detail || "")}</pre>` +
         (c.actual ? `<div>ここまでの出力：<pre>${esc(c.actual)}</pre></div>` : "") + `</div>`;
     } else {
-      html += `<div class="case-row fail">❌ ${label}：出力が違います` +
+      html += `<div class="case-row fail" style="--i:${c.idx}">❌ ${label}：出力が違います` +
         `<div>期待する出力：<pre>${esc(c.test.output)}</pre></div>` +
         `<div>あなたの出力：<pre>${esc(c.actual ?? "")}</pre></div></div>`;
     }
@@ -427,6 +507,11 @@ function renderJudge(result, problem) {
   }
   box.innerHTML = html;
   if (result.allPass) {
+    // 単元の全問が済んだら、次の画面遷移時にセレブレーションを出す
+    const found = findProblem(problem.id);
+    if (found && found.unit.problems.every(p => progress.solved[p.id])) {
+      unitCompletePending = found.unit.id;
+    }
     const card = document.getElementById("explain-card");
     card.classList.remove("hidden");
     document.getElementById("explain-body").innerHTML = fmt(problem.explanation) +

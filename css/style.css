@@ -1,14 +1,18 @@
-/* デザイン方針は DESIGN.md（再デザイン版）。
+/* デザイン方針は DESIGN.md（再デザイン版＋ポリッシュ追記）。
    題材＝ターミナルとPython：読む面は冷たい紙色、書く面はターミナル色。
-   シグナルイエローは「判定する」と >>> だけに使う。 */
+   シグナルイエローは「その画面の主アクション」と >>> だけに使う。
+   モーション方針は research/MOTION_DESIGN.md（トークン化し、transform/opacity のみ）。 */
 :root {
   --paper: #F3F5F6;
   --blue: #306998;
   --blue-dark: #26537A;
   --blue-pale: #EAF1F7;
+  --blue-pale-deep: #DFE9F1;
   --ink: #22303C;
   --muted: #5D6D7A;
   --line: #D8DEE3;
+  --line-strong: #B9C6D0;
+  --hover-paper: #EAF0F4;
   --terminal: #0C1E2E;
   --terminal-inset: #0A1826;
   --terminal-line: #1D3A4F;
@@ -16,10 +20,21 @@
   --code-ink: #E8EEF3;
   --code-muted: #9FB4C4;
   --yellow: #FFD43B;
+  --yellow-dark: #F0C52E;
   --ok: #2E9E5B;
   --ok-bg: #EAF6EF;
   --ng: #D64545;
   --ng-bg: #FBEEEE;
+  /* モーション・トークン（MOTION_DESIGN.md） */
+  --dur-1: 100ms;
+  --dur-2: 150ms;
+  --dur-3: 250ms;
+  --dur-4: 400ms;
+  --dur-5: 600ms;
+  --ease-out: cubic-bezier(0, 0, 0, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
+  --ease-in: cubic-bezier(0.3, 0, 1, 1);
+  --ease-emph: cubic-bezier(0.05, 0.7, 0.1, 1);
 }
 * { box-sizing: border-box; }
 html { -webkit-text-size-adjust: 100%; }
@@ -30,40 +45,70 @@ body {
   color: var(--ink);
   line-height: 1.75;
   font-size: 15.5px;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 ::selection { background: #BFD6EA; }
 :focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+/* ---------- 画面遷移（画面全体で1回だけ。要素ごとの入場は付けない） ---------- */
+#view-root.view-enter { animation: view-in var(--dur-3) var(--ease-out); }
+@keyframes view-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+/* hidden が外れた瞬間に現れる面（解説・ヒント・出力）の出現 */
+#explain-card:not(.hidden), .hint-box:not(.hidden), #run-output:not(.hidden),
+.resume-card:not(.hidden), #review-card:not(.hidden) {
+  animation: fade-up var(--dur-3) var(--ease-out);
+}
+@keyframes fade-up {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 
 /* ---------- ヘッダー ---------- */
 .app-header {
   position: sticky; top: 0; z-index: 20;
   display: flex; justify-content: space-between; align-items: center;
   background: var(--blue);
-  padding: 10px 14px;
+  padding: 8px 16px;
+  box-shadow: 0 1px 0 rgba(12, 30, 46, .18);
 }
 .header-title {
   font-size: 1.05rem; font-weight: 700; background: none; border: none;
-  color: #fff; cursor: pointer; padding: 4px 2px; letter-spacing: .02em;
+  color: #fff; cursor: pointer; padding: 8px 2px; letter-spacing: .02em;
+  border-radius: 6px; transition: opacity var(--dur-1) var(--ease-standard);
 }
+.header-title:active { opacity: .75; }
 .prompt-glyph {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   color: var(--yellow); font-weight: 700; margin-right: 8px;
 }
-.header-btn { font-size: 1.15rem; background: none; border: none; cursor: pointer; padding: 4px 8px; color: #fff; }
+.header-btn {
+  background: none; border: none; cursor: pointer; padding: 8px;
+  color: #fff; border-radius: 6px; line-height: 0;
+  transition: opacity var(--dur-1) var(--ease-standard), background-color var(--dur-2) var(--ease-standard);
+}
+.header-btn:active { opacity: .75; }
+@media (hover: hover) {
+  .header-btn:hover { background: rgba(255, 255, 255, .14); }
+}
 
-main { max-width: 760px; margin: 0 auto; padding: 10px 14px 56px; }
+main { max-width: 760px; margin: 0 auto; padding: 8px 16px 64px; }
 
 /* ---------- 読み物セクション（カード箱にせず、罫で区切る） ---------- */
 .card {
   background: transparent; border: none; border-top: 1px solid var(--line);
-  padding: 18px 2px 6px; margin: 14px 0 0;
+  padding: 24px 2px 8px; margin: 16px 0 0;
 }
-.card h2, .card h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 700; }
+.card h2, .card h3 { margin: 0 0 8px; font-size: 1.05rem; font-weight: 700; letter-spacing: .01em; }
 .card.danger { border-top: 2px solid var(--ng); }
 .card.danger h3 { color: var(--ng); }
 .section-title {
-  margin: 18px 0 8px; font-size: 1.3rem; font-weight: 700;
-  border-left: 4px solid var(--blue); padding-left: 10px; line-height: 1.4;
+  margin: 24px 0 8px; font-size: 1.3rem; font-weight: 700;
+  border-left: 4px solid var(--blue); padding-left: 12px; line-height: 1.4;
+  letter-spacing: .01em;
 }
 .muted { color: var(--muted); }
 .small { font-size: .85rem; }
@@ -71,40 +116,73 @@ main { max-width: 760px; margin: 0 auto; padding: 10px 14px 56px; }
 
 /* 続きから：ターミナル色のパネル（ホームの主役） */
 .resume-card {
-  background: var(--terminal); border-top: none; border-radius: 10px;
+  background: var(--terminal); border-top: none; border-radius: 12px;
   padding: 16px; margin-top: 16px; color: var(--code-ink);
+  box-shadow: inset 0 0 0 1px var(--terminal-line);
 }
 .resume-card h2 { color: #fff; }
 .resume-card h2 .prompt-glyph { margin-right: 6px; }
-.resume-card p { color: var(--code-muted); }
+.resume-card p { color: var(--code-muted); margin: 8px 0; }
 .resume-card .btn.ghost { color: var(--code-muted); }
 
 /* 今日の復習：ブルーの面板 */
 #review-card {
   background: var(--blue-pale); border-top: none; border-left: 4px solid var(--blue);
-  border-radius: 0 8px 8px 0; padding: 14px 16px;
+  border-radius: 0 8px 8px 0; padding: 16px;
 }
 
-/* 進捗：等幅の大数字＋角型の細バー */
-#progress-summary {
-  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
-  font-size: 1.3rem; font-weight: 700; margin: 2px 0 10px; line-height: 1.5;
+/* 進捗：等幅の大数字（計器）＋角型の細バー（scaleX で伸ばす） */
+#progress-summary { margin: 0 0 8px; line-height: 1.3; }
+.progress-label {
+  display: block; font-size: .85rem; font-weight: 700; color: var(--muted);
+  letter-spacing: .04em; margin-bottom: 2px;
 }
-.bar { height: 6px; background: #DCE3E8; overflow: hidden; }
-.bar-fill { height: 100%; background: var(--blue); width: 0%; transition: width .3s; }
+.progress-num {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 2.2rem; font-weight: 700; color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.progress-total {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: 1rem; font-weight: 500; color: var(--muted); margin-left: 6px;
+}
+.progress-note { margin: 8px 0 0; font-size: .9rem; }
+.bar {
+  height: 6px; background: #DCE3E8; overflow: hidden; border-radius: 3px;
+}
+.bar-fill {
+  height: 100%; background: var(--blue); width: 100%;
+  transform-origin: left center; transform: scaleX(0);
+  transition: transform var(--dur-4) var(--ease-standard);
+}
 
 /* ---------- ボタン ---------- */
 .btn {
-  display: inline-block; border: 1px solid #B9C6D0; background: transparent;
-  color: var(--ink); border-radius: 6px; padding: 10px 14px; font-size: .95rem;
+  display: inline-block; border: 1px solid var(--line-strong); background: transparent;
+  color: var(--ink); border-radius: 6px; padding: 10px 16px; font-size: .95rem;
   font-family: inherit; cursor: pointer; margin: 4px 4px 4px 0; min-height: 44px;
+  transition: background-color var(--dur-2) var(--ease-standard),
+    border-color var(--dur-2) var(--ease-standard),
+    color var(--dur-2) var(--ease-standard),
+    transform var(--dur-1) var(--ease-standard), opacity var(--dur-2) var(--ease-standard);
+}
+.btn:active { transform: translateY(1px); }
+.btn:disabled { opacity: .55; cursor: default; }
+.btn:disabled:active { transform: none; }
+@media (hover: hover) {
+  .btn:hover { background: var(--hover-paper); }
 }
 .btn.primary { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
-.btn.primary:active { background: var(--blue-dark); }
+.btn.primary:active { background: var(--blue-dark); border-color: var(--blue-dark); }
+@media (hover: hover) {
+  .btn.primary:hover { background: var(--blue-dark); }
+}
 .btn.ghost { background: transparent; border-color: transparent; color: var(--blue); padding: 8px 6px; min-height: 40px; }
+@media (hover: hover) {
+  .btn.ghost:hover { background: var(--blue-pale); }
+}
 .btn.danger-btn { background: var(--ng); border-color: var(--ng); color: #fff; font-weight: 700; }
-.btn:active { transform: translateY(1px); }
-.btn:disabled { opacity: .6; }
+.btn.danger-btn:active { background: #B93A3A; border-color: #B93A3A; }
 .btn-row { display: flex; flex-wrap: wrap; gap: 2px; margin-top: 8px; }
 .back-btn { margin-left: -6px; }
 
@@ -112,38 +190,52 @@ main { max-width: 760px; margin: 0 auto; padding: 10px 14px 56px; }
 #btn-judge, .resume-card .btn.primary {
   background: var(--yellow); border-color: var(--yellow); color: var(--ink); font-weight: 700;
 }
-#btn-judge:active, .resume-card .btn.primary:active { background: #F0C52E; }
+#btn-judge:active, .resume-card .btn.primary:active { background: var(--yellow-dark); border-color: var(--yellow-dark); }
+@media (hover: hover) {
+  #btn-judge:hover, .resume-card .btn.primary:hover { background: var(--yellow-dark); }
+}
 
 /* ---------- 一覧（罫線リスト。単元・問題は本当に順序があるので等幅の連番を付ける） ---------- */
 #unit-list { counter-reset: row-num; }
 #problem-list { counter-reset: row-num; }
 .category-card, .unit-row, .problem-row {
-  display: flex; justify-content: space-between; align-items: center; gap: 12px;
+  display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
   background: transparent; border: none; border-bottom: 1px solid var(--line);
-  border-radius: 0; padding: 14px 4px; margin: 0; cursor: pointer; width: 100%;
+  border-radius: 0; padding: 16px 4px; margin: 0; cursor: pointer; width: 100%;
   font-size: 1rem; font-family: inherit; color: var(--ink); text-align: left;
+  transition: background-color var(--dur-2) var(--ease-standard), transform var(--dur-1) var(--ease-standard);
 }
-.category-card:hover, .unit-row:hover, .problem-row:hover { background: #EAF0F4; }
+.category-card:active, .unit-row:active, .problem-row:active { transform: translateY(1px); }
+@media (hover: hover) {
+  .category-card:hover, .unit-row:hover, .problem-row:hover { background: var(--hover-paper); }
+}
 .unit-row::before, .problem-row::before {
   counter-increment: row-num;
   content: counter(row-num, decimal-leading-zero);
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   color: var(--blue); font-weight: 700; font-size: .95rem; flex: 0 0 auto;
+  padding-top: 3px; font-variant-numeric: tabular-nums;
 }
-.unit-row > span:first-of-type, .problem-row > span:first-of-type { flex: 1; }
-.category-card .cat-name { font-weight: 700; font-size: 1.05rem; }
-.category-card .cat-sub, .unit-row .unit-sub, .problem-row .unit-sub { color: var(--muted); font-size: .88rem; }
+.unit-row > span:first-of-type, .problem-row > span:first-of-type { flex: 1; line-height: 1.55; }
+.category-card .cat-name { font-weight: 700; font-size: 1.05rem; line-height: 1.5; }
+.category-card .cat-sub, .unit-row .unit-sub, .problem-row .unit-sub {
+  color: var(--muted); font-size: .88rem; line-height: 1.6; display: inline-block; margin-top: 2px;
+}
 .soon { opacity: .5; cursor: default; }
-.soon:hover { background: transparent; }
+.soon:active { transform: none; }
+@media (hover: hover) {
+  .soon:hover { background: transparent; }
+}
 .count {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-weight: 700; color: var(--blue); white-space: nowrap;
+  padding-top: 3px; font-variant-numeric: tabular-nums;
 }
 .soon .count { color: var(--muted); }
 
 /* ---------- バッジ ---------- */
 .badge {
-  display: inline-block; font-size: .75rem; padding: 2px 8px; border-radius: 4px;
+  display: inline-block; font-size: .75rem; padding: 3px 8px; border-radius: 4px;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   background: var(--blue-pale); color: var(--blue); font-weight: 700;
 }
@@ -151,47 +243,58 @@ main { max-width: 760px; margin: 0 auto; padding: 10px 14px 56px; }
 .badge.done { background: var(--ok-bg); color: var(--ok); }
 
 /* ---------- 読み物の中身 ---------- */
-.prompt p { margin: 6px 0; }
+.prompt p { margin: 8px 0; }
 .prompt code, .lesson-body code, .explain code, .hint-box code {
   font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   background: #E7EDF2; padding: 1px 5px; border-radius: 4px; font-size: .92em;
 }
 pre.code, .output {
-  background: var(--terminal); color: var(--code-ink); border-radius: 8px;
-  padding: 12px; overflow-x: auto; font-size: .88rem; line-height: 1.6;
+  background: var(--terminal); color: var(--code-ink); border-radius: 10px;
+  padding: 14px; overflow-x: auto; font-size: .88rem; line-height: 1.65;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
   white-space: pre; margin: 8px 0;
+  box-shadow: inset 0 0 0 1px var(--terminal-line);
 }
-.io-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 6px; }
-.io-table th { background: var(--blue-pale); font-weight: 700; }
-.io-table th, .io-table td { border: 1px solid var(--line); padding: 6px 8px; text-align: left; vertical-align: top; }
-.io-table pre { margin: 0; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; }
+.io-table { width: 100%; border-collapse: collapse; font-size: .9rem; margin-top: 8px; border: 1px solid var(--line-strong); }
+.io-table th { background: var(--blue-pale-deep); font-weight: 700; }
+.io-table th, .io-table td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+.io-table pre { margin: 0; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; white-space: pre-wrap; word-break: break-all; line-height: 1.6; }
 
-.lesson-body h4 { margin: 18px 0 4px; font-size: 1rem; }
-.lesson-body p { margin: 6px 0; }
+.lesson-body h4 { margin: 24px 0 8px; font-size: 1.02rem; letter-spacing: .01em; }
+.lesson-body p { margin: 8px 0; }
 .fail-box {
   background: var(--ng-bg); border-left: 4px solid var(--ng); border-radius: 0 8px 8px 0;
-  padding: 10px 12px; margin: 10px 0;
+  padding: 12px 14px; margin: 12px 0;
 }
 .ok-box {
   background: var(--ok-bg); border-left: 4px solid var(--ok); border-radius: 0 8px 8px 0;
-  padding: 10px 12px; margin: 10px 0;
+  padding: 12px 14px; margin: 12px 0;
 }
 .hint-box {
   background: var(--blue-pale); border-left: 4px solid var(--blue); border-radius: 0 8px 8px 0;
-  padding: 10px 12px; margin-top: 10px;
+  padding: 12px 14px; margin-top: 12px;
 }
+.hint-box p { margin: 6px 0; }
 
 /* ---------- コードゾーン（ターミナル色の1枚。視認性最優先） ---------- */
 .editor-card {
-  background: var(--terminal); border-top: none; border-radius: 10px;
-  padding: 16px; margin-top: 18px; color: var(--code-ink);
+  background: var(--terminal); border-top: none; border-radius: 12px;
+  padding: 16px; margin-top: 24px; color: var(--code-ink);
+  box-shadow: inset 0 0 0 1px var(--terminal-line);
 }
 .editor-card h3 { color: #fff; }
 .editor-card .muted { color: var(--code-muted); }
 .editor-card .btn { border-color: var(--terminal-line); color: var(--code-ink); }
+@media (hover: hover) {
+  .editor-card .btn:hover { background: var(--terminal-chip); }
+  .editor-card .btn.ghost:hover { background: transparent; color: #fff; }
+}
 .editor-card .btn.ghost { color: var(--code-muted); border-color: transparent; }
 .editor-card #btn-run { background: var(--blue); border-color: var(--blue); color: #fff; font-weight: 700; }
+.editor-card #btn-run:active { background: var(--blue-dark); border-color: var(--blue-dark); }
+@media (hover: hover) {
+  .editor-card #btn-run:hover { background: var(--blue-dark); }
+}
 .editor-card textarea#editor {
   width: 100%; min-height: 240px; resize: vertical;
   font-family: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
@@ -200,52 +303,157 @@ pre.code, .output {
   border: 1px solid var(--terminal-line); background: var(--terminal-inset); color: var(--code-ink);
   caret-color: var(--yellow);
   tab-size: 4;
+  transition: border-color var(--dur-2) var(--ease-standard), box-shadow var(--dur-2) var(--ease-standard);
+}
+.editor-card textarea#editor:focus {
+  outline: none; border-color: var(--yellow);
+  box-shadow: 0 0 0 2px rgba(255, 212, 59, .22);
 }
 textarea.run-input {
   width: 100%; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: 16px;
   padding: 8px 10px; border-radius: 8px; margin-top: 4px;
   border: 1px solid var(--terminal-line); background: var(--terminal-inset); color: var(--code-ink);
   caret-color: var(--yellow);
+  transition: border-color var(--dur-2) var(--ease-standard), box-shadow var(--dur-2) var(--ease-standard);
+}
+textarea.run-input:focus {
+  outline: none; border-color: var(--yellow);
+  box-shadow: 0 0 0 2px rgba(255, 212, 59, .22);
 }
 .symbol-bar {
   display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 10px;
   -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
 }
+.symbol-bar::-webkit-scrollbar { display: none; }
 .symbol-bar button {
   flex: 0 0 auto; min-width: 42px; height: 40px; border-radius: 6px;
   border: 1px solid var(--terminal-line); background: var(--terminal-chip); color: var(--code-ink);
   font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
   font-size: .95rem; cursor: pointer;
+  transition: background-color var(--dur-1) var(--ease-standard),
+    border-color var(--dur-1) var(--ease-standard), transform var(--dur-1) var(--ease-standard);
 }
-.symbol-bar button:active { background: var(--blue); border-color: var(--blue); }
-.run-status { margin-top: 8px; font-size: .9rem; color: var(--code-muted); }
-.editor-card .output { background: var(--terminal-inset); border: 1px solid var(--terminal-line); }
+.symbol-bar button:active { background: var(--blue); border-color: var(--blue); transform: scale(.96); }
+.run-status { margin-top: 8px; font-size: .9rem; color: var(--code-muted); min-height: 1.6em; }
+.run-status.loading::after {
+  content: "▋"; margin-left: 3px; color: var(--yellow);
+  animation: cursor-blink 1s steps(1) infinite;
+}
+@keyframes cursor-blink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}
+.editor-card .output { background: var(--terminal-inset); box-shadow: inset 0 0 0 1px var(--terminal-line); }
 
 /* 判定結果（コードゾーンの中でも読めるよう淡色の行にする） */
-.case-row { border-radius: 6px; padding: 10px 12px; margin: 8px 0; color: var(--ink); background: #fff; }
+.case-row {
+  border-radius: 6px; padding: 10px 12px; margin: 8px 0; color: var(--ink); background: #fff;
+  animation: case-in var(--dur-2) var(--ease-out) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes case-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
 .case-row.pass { background: var(--ok-bg); }
-.case-row.fail { background: var(--ng-bg); }
+.case-row.fail {
+  background: var(--ng-bg);
+  animation: case-fail var(--dur-3) var(--ease-standard) both;
+  animation-delay: calc(var(--i, 0) * 60ms);
+}
+@keyframes case-fail {
+  0% { opacity: 0; transform: translateX(0); }
+  25% { opacity: 1; transform: translateX(-2px); }
+  55% { transform: translateX(2px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
 .case-row pre { margin: 4px 0; white-space: pre-wrap; word-break: break-all; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: .88rem; }
-.judge-summary { font-weight: 700; font-size: 1.05rem; margin: 10px 0 4px; color: #fff; }
+.judge-summary { font-weight: 700; font-size: 1.05rem; margin: 12px 0 4px; color: #fff; animation: fade-up var(--dur-2) var(--ease-out); }
+.judge-summary .judge-mark { display: inline-block; animation: mark-pop 200ms var(--ease-out); }
+@keyframes mark-pop {
+  0% { transform: scale(.4); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
 #judge-result .muted { color: var(--code-muted); }
+
+/* ---------- セレブレーション（ターミナル風パネル。紙吹雪は使わない） ---------- */
+.celebrate {
+  position: fixed; inset: 0; z-index: 60;
+  background: rgba(12, 30, 46, .55);
+  display: flex; align-items: center; justify-content: center;
+  padding: 16px;
+  animation: fade-in var(--dur-3) var(--ease-out);
+}
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.celebrate-panel {
+  background: var(--terminal); color: var(--code-ink);
+  border-radius: 12px; padding: 24px; width: 100%; max-width: 420px;
+  box-shadow: inset 0 0 0 1px var(--terminal-line), 0 16px 40px rgba(12, 30, 46, .35);
+  animation: panel-in var(--dur-3) var(--ease-emph);
+}
+@keyframes panel-in {
+  from { opacity: 0; transform: translateY(12px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.celebrate-line { margin: 0 0 8px; opacity: 0; animation: line-in var(--dur-3) var(--ease-out) forwards; }
+.celebrate-line.d1 { animation-delay: 80ms; }
+.celebrate-line.d2 { animation-delay: 220ms; }
+.celebrate-line.d3 { animation-delay: 360ms; }
+@keyframes line-in {
+  from { opacity: 0; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.celebrate-title { font-size: 1.15rem; font-weight: 700; color: #fff; }
+.celebrate-detail { color: var(--code-muted); }
+.celebrate-count {
+  font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace;
+  font-size: .95rem; color: var(--code-ink);
+}
+.celebrate .bar { background: var(--terminal-line); margin: 4px 0 12px; }
+.celebrate .bar-fill { background: var(--yellow); }
+.celebrate-btn {
+  background: var(--yellow); border-color: var(--yellow); color: var(--ink);
+  font-weight: 700; width: 100%; margin: 8px 0 0;
+}
+.celebrate-btn:active { background: var(--yellow-dark); border-color: var(--yellow-dark); }
+@media (hover: hover) {
+  .celebrate-btn:hover { background: var(--yellow-dark); }
+}
 
 /* ---------- その他 ---------- */
 .count-picker { display: flex; gap: 8px; }
 .count-btn { flex: 1; font-weight: 700; font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; }
+@media (hover: hover) {
+  .count-btn:hover { background: var(--blue-pale); border-color: var(--blue); color: var(--blue); }
+}
 .problem-head { display: flex; justify-content: space-between; align-items: center; }
+#problem-progress { font-family: "IBM Plex Mono", ui-monospace, Menlo, monospace; font-size: .9rem; font-variant-numeric: tabular-nums; }
 
 .toast {
-  position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%);
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%);
   background: var(--ink); color: #fff; padding: 10px 18px; border-radius: 999px;
   font-size: .92rem; z-index: 50; box-shadow: 0 4px 14px rgba(0,0,0,.25);
   max-width: 92vw; text-align: center;
+}
+.toast:not(.hidden) { animation: toast-in var(--dur-3) var(--ease-out); }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(-50%) translateY(8px); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0); }
 }
 input[type="file"] { font-size: .95rem; padding: 8px 0; width: 100%; }
 
 @media (min-width: 640px) {
   .editor-card textarea#editor { min-height: 280px; }
+  main { padding-left: 24px; padding-right: 24px; }
 }
 @media (prefers-reduced-motion: reduce) {
-  * { transition: none !important; }
-  .btn:active { transform: none; }
+  *, *::before, *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+  .btn:active, .category-card:active, .unit-row:active, .problem-row:active { transform: none; }
+  .celebrate-line { opacity: 1; }
+  .bar-fill { transition: none !important; }
 }
